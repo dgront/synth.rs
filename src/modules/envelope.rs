@@ -4,17 +4,27 @@ use log::debug;
 use crate::modules::{Input, Module, Parameter};
 use crate::settings::{DT};
 
+/// Represents a stage of an ADSR envelope.
+///
+/// Timed stages store a level change per sample (`slope`) and a `duration` in seconds.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum EnvelopeState {
+    /// Ramps the level from zero toward one.
     Attack { slope: f64, duration: f64 },
+    /// Ramps from the attack peak toward the decay level.
     Decay { slope: f64, duration: f64 },
+    /// Ramps from the decay level toward the sustain level over a fixed duration.
     Sustain { slope: f64, duration: f64 },
+    /// Ramps the level toward zero before entering the idle stage.
     Release { slope: f64, duration: f64 },
+    /// Holds the output at zero until the envelope starts again.
     Iddle,
+    /// Ramps the current level toward zero before restarting the attack.
     Retrigger { slope: f64, duration: f64 },
 }
 
 impl fmt::Display for EnvelopeState {
+    /// Writes the stage name and its slope and duration when available.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::Attack { slope, duration } => {
@@ -60,6 +70,13 @@ impl EnvelopeState {
     }
 }
 
+/// Generates an attack, decay, sustain, and release (ADSR) modulation signal.
+///
+/// The envelope starts in attack and applies a linear ramp sample by sample in each
+/// timed stage. Sustain runs for its configured duration before release, and a gate-off
+/// message during attack, decay, or sustain starts release early. A gate-on message
+/// during an active stage ramps the level toward zero over 3 ms before restarting attack.
+/// Route the output to controls such as amplifier gain or filter cutoff.
 #[derive(Debug, Clone)]
 pub struct ADSREnvelope {
     stages: [EnvelopeState; 6],
@@ -71,9 +88,15 @@ pub struct ADSREnvelope {
 }
 
 impl ADSREnvelope {
-    pub fn new(name: impl Into<String>, attack_time: f64, decay_time: f64, decay_level: f64,
-               sustain_time: f64, sustain_level: f64, release_time: f64) -> Self {
-        
+    /// Creates an envelope with the default patch's stage durations and levels.
+    pub fn new(name: impl Into<String>) -> Self {
+        Self::from_attrs(name, 0.05, 0.85, 0.3, 1.0, 0.3, 0.1)
+    }
+
+    /// Creates an envelope with stage durations in seconds and decay and sustain levels clamped to 0–1.
+    pub fn from_attrs(name: impl Into<String>, attack_time: f64, decay_time: f64, decay_level: f64,
+                      sustain_time: f64, sustain_level: f64, release_time: f64) -> Self {
+
         let dl = decay_level.clamp(0.0, 1.0);
         let sl = sustain_level.clamp(0.0, 1.0);
 
@@ -115,6 +138,7 @@ impl ADSREnvelope {
         }
     }
 
+    /// Starts the attack from idle or retriggers the envelope from its current level.
     pub fn start(&mut self) {
 
         if matches!(self.current_state(), EnvelopeState::Iddle) {
@@ -143,10 +167,12 @@ impl ADSREnvelope {
         debug!("ADSREnvelope {} started from {}", self.name, self.current_state());
     }
 
+    /// Returns the current envelope stage.
     pub fn current_state(&self) -> &EnvelopeState {
         return &self.stages[self.current_state_idx];
     }
 
+    /// Starts release from the current level during attack, decay, or sustain.
     pub fn release(&mut self) {
 
         debug!("ADSREnvelope {} released", self.name);
@@ -167,6 +193,7 @@ impl ADSREnvelope {
         self.gate = false;
     }
 
+    /// Fills the output buffer with envelope samples and advances the current stage as needed.
     pub fn apply(&mut self, out: &mut [f32]) {
 
         let mut step: usize = 0;
@@ -200,6 +227,7 @@ impl ADSREnvelope {
 }
 
 impl Module for ADSREnvelope {
+    /// Starts, retriggers, or releases the envelope in response to a gate message.
     fn set_parameter(&mut self, value: Parameter) {
         match value {
             Parameter::Gate(state) => {
@@ -210,8 +238,10 @@ impl Module for ADSREnvelope {
         }
     }
 
+    /// Returns the name of the envelope module.
     fn name(&self) -> &str { return &self.name; }
 
+    /// Writes the next block of envelope samples to the output buffer.
     fn sample(&mut self, _inputs: &HashMap<Input, &[f32]>, output: &mut [f32]) {
 
         // ---------- Write the envelope signal to the output buffer
@@ -220,6 +250,7 @@ impl Module for ADSREnvelope {
 }
 
 impl fmt::Display for ADSREnvelope {
+    /// Writes a summary of the configured stages and the reported current stage.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let mut t_start = 0.0;
         for stage in &self.stages {

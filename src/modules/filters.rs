@@ -41,6 +41,7 @@ pub fn modulated_frequency(base_frequency: f64, depth: f64, modulation: f64) -> 
     base_frequency * (depth * modulation).exp2()
 }
 
+/// Represents a simple low-pass filter module in the synthesizer.
 #[derive(Debug, Clone)]
 pub struct LowPassFilter {
     cutoff: f64,
@@ -51,12 +52,25 @@ pub struct LowPassFilter {
 }
 
 impl LowPassFilter {
-    pub fn new(name: impl Into<String>, cutoff: f64) -> Self {
-
-        let alpha = Self::evaluate_alpha(cutoff);
-        Self { cutoff, depth: 1.0, alpha, previous: 0.0, name: name.into() }
+    /// Creates a low-pass filter with a 600 Hz cutoff and modulation depth of 1.
+    pub fn new(name: impl Into<String>) -> Self {
+        Self::from_attrs(name, 600.0, 1.0)
     }
 
+    /// Creates a low-pass filter with the given cutoff in hertz and modulation depth.
+    pub fn from_attrs(name: impl Into<String>, cutoff: f64, depth: f64) -> Self {
+        Self {
+            cutoff,
+            depth,
+            alpha: Self::evaluate_alpha(cutoff),
+            previous: 0.0,
+            name: name.into(),
+        }
+    }
+
+    /// Sets the cutoff frequency for this filter.
+    ///
+    /// This will also update the internal alpha value used for filtering.
     pub fn set_cutoff(&mut self, new_cutoff: f64) {
         self.cutoff = new_cutoff;
         self.alpha = Self::evaluate_alpha(new_cutoff);
@@ -64,11 +78,14 @@ impl LowPassFilter {
     }
 
     /// Depth controls how much LFO modulation affects the filter cutoff
+    ///
+    /// This will also update the internal alpha value used for filtering.
     pub fn set_depth(&mut self, depth: f64) {
         self.depth = depth;
         info!("Filter {} depth set to {}", self.name, self.depth);
     }
 
+    /// Applies the low-pass filter to the provided samples in-place.
     pub fn apply(&mut self, samples: &mut [f32]) {
         for x in samples {
             self.previous += self.alpha * (*x - self.previous);
@@ -76,6 +93,7 @@ impl LowPassFilter {
         }
     }
 
+    /// Applies the low-pass filter to the provided samples in-place, with modulation.
     pub fn apply_modulated(&mut self, modulation: &[f32], samples: &mut [f32]) {
 
         for (i, x) in samples.iter_mut().enumerate() {
@@ -132,14 +150,29 @@ pub struct BiquadFilter {
 }
 
 impl BiquadFilter {
-    pub fn new(name: impl Into<String>, cutoff: f64, resonance: f64) -> Self {
+    /// Creates a biquad filter with a 660 Hz cutoff, Q of 1, and modulation depth of 1.
+    pub fn new(name: impl Into<String>) -> Self {
+        Self::from_attrs(name, 660.0, 1.0, 1.0)
+    }
+
+    /// Creates a biquad filter with the given cutoff in hertz, Q, and modulation depth.
+    pub fn from_attrs(name: impl Into<String>, cutoff: f64, resonance: f64, depth: f64) -> Self {
         let mut filter = Self {
-            name: name.into(), cutoff, resonance, depth: 1.0,
-            b0: 0.0, b1: 0.0, b2: 0.0, a1: 0.0, a2: 0.0, z1: 0.0, z2: 0.0
+            name: name.into(),
+            cutoff,
+            resonance,
+            depth,
+            b0: 0.0,
+            b1: 0.0,
+            b2: 0.0,
+            a1: 0.0,
+            a2: 0.0,
+            z1: 0.0,
+            z2: 0.0,
         };
 
         filter.update_coefficients(cutoff, resonance);
-        return filter;
+        filter
     }
 
     /// Depth controls how much LFO modulation affects the filter cutoff
@@ -177,6 +210,7 @@ impl BiquadFilter {
         self.a2 = ((1.0 - alpha) / a0) as f32;
     }
 
+    /// Applies the biquad filter to the provided samples in-place.
     pub fn apply(&mut self, samples: &mut [f32]) {
 
         for x in samples {
@@ -187,6 +221,9 @@ impl BiquadFilter {
         }
     }
 
+    /// Applies the biquad filter to the provided samples in-place, with modulation.
+    ///
+    /// The cutoff frequency is modulated by the provided modulation buffer, scaled by the depth parameter.
     pub fn apply_modulated(&mut self, modulation: &[f32], samples: &mut [f32]) {
 
         for (i, x) in samples.iter_mut().enumerate() {

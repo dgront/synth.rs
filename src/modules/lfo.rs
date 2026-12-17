@@ -3,14 +3,7 @@ use log::info;
 use crate::modules::{Input, Module, Parameter};
 use crate::sound::SoundWave;
 
-/// Represents a Low-Frequency Oscillator (LFO) module in the synthesizer.
-///
-/// Generates a periodic waveform at a low frequency, which can be used to modulate parameters of other modules (e.g., oscillator frequency, filter cutoff).
-/// Accepts parameters:
-///  - frequency
-///  - depth
-///  - gate: when is closed (set to `false`), the output is silent (filled with zeros).
-///  - waveform type
+/// Generates a low-frequency waveform for modulating controls such as oscillator pitch or filter cutoff.
 pub struct LFO {
     phase: f64,
     frequency: f64,
@@ -21,14 +14,20 @@ pub struct LFO {
 }
 
 impl LFO {
+    /// Creates a 1 Hz sine LFO with zero depth and a closed gate.
     pub fn new(name: impl Into<String>) -> Self {
-        Self { phase: 0.0,  frequency: 1.0, name: name.into(),
-            depth: 0.0 , gate: false, waveform: SoundWave::Sine}
+        Self::from_attrs(name, 1.0, 0.0, false, SoundWave::Sine)
+    }
+
+    /// Creates an LFO with the given frequency in hertz, depth, gate state, and waveform.
+    pub fn from_attrs(name: impl Into<String>, frequency: f64, depth: f64, gate: bool, waveform: SoundWave) -> Self {
+        Self { phase: 0.0, frequency, depth, gate, waveform, name: name.into()}
     }
 }
 
 impl Module for LFO {
 
+    /// Sets the modulation frequency in hertz, depth, or gate state.
     fn set_parameter(&mut self, value: Parameter) {
         match value {
             Parameter::Frequency(freq) => {
@@ -53,14 +52,10 @@ impl Module for LFO {
         }
     }
 
+    /// Returns the name of the LFO module.
     fn name(&self) -> &str { &self.name }
 
-    /// Fills the ``output`` buffer with a signal sample of this oscillator.
-    ///
-    /// If the gate of this LFO is closed, the buffer is filled with zeros. Otherwise,
-    /// the signal range is `[-depth,+depth]`.
-    ///
-    /// LFO doesn't accept any input at that moment
+    /// Fills the output with the waveform scaled by depth or with zeros when the gate is closed.
     fn sample(&mut self, _inputs: &HashMap<Input, &[f32]>, output: &mut [f32]) {
         // ---------- Don't generate sound if the gate is closed
         if self.gate == false {

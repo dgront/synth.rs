@@ -29,20 +29,19 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     // ---------- create oscillator
     // let oscillator = Oscillator::new("Wave1");
-    let oscillator = UnisonOscillator::new("Wave1", 5, 0.5);
+    let oscillator = UnisonOscillator::from_attrs("Wave1", 5, 0.5);
     s.add_module(Box::new(oscillator));
 
     // ---------- create envelope
-    let envelope = ADSREnvelope::new("Env1",
-        0.05, 0.85, 0.3, 1.0, 0.3, 0.1);
+    let envelope = ADSREnvelope::from_attrs("Env1", 0.05, 0.85, 0.3, 1.0, 0.3, 0.1);
     s.add_module(Box::new(envelope));
 
     // ---------- create chorus effect
     let chorus = Chorus::new("Chorus");
     s.add_module(Box::new(chorus));
 
-    // let filter = LowPassFilter::new("Filter1", 600.0);
-    let filter = BiquadFilter::new("Filter1", 660.0, 1.0);
+    // let filter = LowPassFilter::new("Filter1");
+    let filter = BiquadFilter::from_attrs("Filter1", 660.0, 1.0, 1.0);
     s.add_module(Box::new(filter));
 
     // ---------- create amplifier

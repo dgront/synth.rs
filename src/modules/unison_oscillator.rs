@@ -4,12 +4,14 @@ use crate::Module;
 use crate::modules::{Input, Oscillator, Parameter};
 use crate::sound::SoundWave;
 
+/// Holds a bank of oscillators with shared pitch, gate, and waveform controls.
 pub struct UnisonOscillator {
     name: String,
     oscillators: Vec<Oscillator>
 }
 
 impl Module for UnisonOscillator {
+    /// Updates the base frequency, gate state, or waveform of every voice.
     fn set_parameter(&mut self, value: Parameter) {
         match value {
             Parameter::Frequency(freq) => {
@@ -32,8 +34,10 @@ impl Module for UnisonOscillator {
         }
     }
 
+    /// Returns the name of the unison oscillator module.
     fn name(&self) -> &str { &self.name }
 
+    /// Renders each voice in turn and writes the last voice's signal divided by the voice count.
     fn sample(&mut self, inputs: &HashMap<Input, &[f32]>, output: &mut [f32]) {
 
         // ---------- Clear the output buffer before mixing; leave zeros when all the gates are closed
@@ -48,7 +52,13 @@ impl Module for UnisonOscillator {
 }
 
 impl UnisonOscillator {
-    pub fn new(name: impl Into<String>, n_voices: usize, detune_fraction: f64) -> Self {
+    /// Creates a five-voice unison oscillator with a detune spread of ±0.5 semitone.
+    pub fn new(name: impl Into<String>) -> Self {
+        Self::from_attrs(name, 5, 0.5)
+    }
+
+    /// Creates a bank of 440 Hz sine oscillators with closed gates and the given detune spread in semitones.
+    pub fn from_attrs(name: impl Into<String>, n_voices: usize, detune_fraction: f64) -> Self {
 
         let mut oscillators = Vec::with_capacity(n_voices);
         let name_s: String = name.into();

@@ -4,11 +4,9 @@ use crate::Module;
 use crate::modules::{calculate_frequency, Input, Parameter};
 use crate::sound::SoundWave;
 
+/// Generates a single audio waveform with optional pitch modulation.
 pub struct Oscillator {
-    /// The frequency ratio relative to the base frequency.
-    ///
-    /// To detune this oscillator, use number slightly above or below 1.0, e.g., 0.99 or 1.01.
-    /// To change octave, use 0.5, or 2.0 for one octave down or up, respectively.
+    /// Detune offset in semitones applied when the base frequency is set.
     frequency_ratio: f64,
     frequency: f64,
     gate: bool,
@@ -18,6 +16,7 @@ pub struct Oscillator {
 }
 
 impl Module for Oscillator {
+    /// Sets the oscillator's base frequency, detune offset, gate state, or waveform.
     fn set_parameter(&mut self, value: Parameter) {
         match value {
             Parameter::Frequency(freq) => self.set_frequency(freq),
@@ -28,8 +27,10 @@ impl Module for Oscillator {
         }
     }
 
+    /// Returns the name of the oscillator module.
     fn name(&self) -> &str { &self.name }
     
+    /// Generates waveform samples with optional pitch modulation or outputs zeros when the gate is closed.
     fn sample(&mut self, inputs: &HashMap<Input, &[f32]>, output: &mut [f32]) {
         // ---------- Don't generate sound if the gate is closed
         if self.gate == false {
@@ -49,20 +50,24 @@ impl Module for Oscillator {
 }
 
 impl Oscillator {
+    /// Creates a 440 Hz sine oscillator with a closed gate and a stored one-semitone detune offset.
     pub fn new(name: impl Into<String>) -> Self {
         Self { phase: 0.0, frequency_ratio: 1.0, frequency: 440.0, name: name.into(), gate: false, waveform: SoundWave::Sine}
     }
 
+    /// Sets the base frequency in hertz and applies the stored detune offset.
     pub fn set_frequency(&mut self, new_freq: f64) {
         self.frequency = calculate_frequency(new_freq, 1.0, self.frequency_ratio);
         info!("Oscillator {} frequency set to {} Hz", self.name, self.frequency);
     }
 
+    /// Selects the waveform used to generate audio samples.
     pub fn set_waveform(&mut self, waveform: SoundWave) {
         self.waveform = waveform;
         info!("Oscillator {} waveform set to {:?}", self.name, waveform);
     }
 
+    /// Sets the gate state and resets the waveform phase when opening it.
     pub fn set_gate(&mut self, state: bool) {
         self.gate = state;
         if self.gate {
@@ -71,6 +76,7 @@ impl Oscillator {
         info!("Oscillator {} gate set to {}", self.name, state);
     }
 
+    /// Stores a detune offset in semitones and applies it to the current frequency.
     pub fn set_frequency_ratio(&mut self, new_ratio: f64) {
 
         self.frequency_ratio = new_ratio;
@@ -79,6 +85,7 @@ impl Oscillator {
             self.name, self.frequency_ratio, self.frequency);
     }
 
+    /// Creates an oscillator with the given frequency, detune offset, gate state, and waveform.
     pub(super) fn from_attrs(frequency_ratio: f64, frequency: f64, gate: bool, waveform: SoundWave, name: String) -> Self {
 
         Self { frequency_ratio, frequency, gate, phase: 0.0, waveform, name }
