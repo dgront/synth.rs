@@ -86,14 +86,8 @@ impl fmt::Display for ParameterParseError {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         match self {
             Self::UnknownParameter { name } => write!(f, "unknown parameter {name:?}"),
-            Self::InvalidValue {
-                name,
-                value,
-                expected,
-            } => write!(
-                f,
-                "invalid value {value:?} for parameter {name:?} (expected {expected})"
-            ),
+            Self::InvalidValue { name, value, expected }
+                => write!(f, "invalid value {value:?} for parameter {name:?} (expected {expected})")
         }
     }
 }
@@ -127,10 +121,7 @@ pub struct RtMessage {
 impl RtMessage {
     /// Creates a new `RtMessage` with the specified receiver module and parameter value.
     pub fn new(receiver_module: impl Into<String>, value: Parameter) -> Self {
-        Self {
-            receiver_module: receiver_module.into(),
-            value,
-        }
+        Self { receiver_module: receiver_module.into(), value}
     }
 }
 
