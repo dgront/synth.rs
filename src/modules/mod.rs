@@ -1,24 +1,32 @@
+#[doc(hidden)]
 mod module;
 pub use module::*;
 
+#[doc(hidden)]
 mod lfo;
 pub use lfo::*;
 
+#[doc(hidden)]
 mod oscillator;
 pub use oscillator::*;
 
+#[doc(hidden)]
 mod envelope;
 pub use envelope::*;
 
+#[doc(hidden)]
 mod filters;
 pub use filters::*;
 
+#[doc(hidden)]
 mod unison_oscillator;
 pub use unison_oscillator::*;
 
+#[doc(hidden)]
 mod chorus;
 pub use chorus::*;
 
+#[doc(hidden)]
 mod vca;
 pub use vca::*;
 

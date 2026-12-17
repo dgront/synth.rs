@@ -3,6 +3,14 @@ use log::info;
 use crate::modules::{Input, Module, Parameter};
 use crate::sound::SoundWave;
 
+/// Represents a Low-Frequency Oscillator (LFO) module in the synthesizer.
+///
+/// Generates a periodic waveform at a low frequency, which can be used to modulate parameters of other modules (e.g., oscillator frequency, filter cutoff).
+/// Accepts parameters:
+///  - frequency
+///  - depth
+///  - gate: when is closed (set to `false`), the output is silent (filled with zeros).
+///  - waveform type
 pub struct LFO {
     phase: f64,
     frequency: f64,

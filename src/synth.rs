@@ -1,7 +1,7 @@
 mod devices;
 mod settings;
 
-mod modules;
+pub mod modules;
 mod keyboard;
 mod synthesizer;
 mod sound;

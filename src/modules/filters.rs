@@ -25,10 +25,17 @@ macro_rules! filter_sample {
 }
 
 
+/// Computes the filter cutoff in hertz for one modulation sample.
 ///
-/// \[
-// f_c(t)=f_{c,0}\cdot 2^{dE(t)}
-// \]
+/// The product of the modulation depth `depth` and the current modulation sample
+/// `modulation` is the cutoff shift in octaves. A shift of `1.0` doubles the
+/// cutoff, and a shift of `0.0` leaves it at `base_frequency`.
+///
+/// ```math
+/// f_c(t) = f_{c,0} \cdot 2^{d\,m(t)}
+/// ```
+///
+/// Here `$f_{c,0}$` is `base_frequency`, `$d$` is `depth`, and `$m(t)$` is `modulation`.
 #[inline]
 pub fn modulated_frequency(base_frequency: f64, depth: f64, modulation: f64) -> f64 {
     base_frequency * (depth * modulation).exp2()
