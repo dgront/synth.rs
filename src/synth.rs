@@ -1,16 +1,13 @@
 mod devices;
-mod settings;
-
-pub mod modules;
 mod keyboard;
 mod synthesizer;
-mod sound;
 mod notes;
 mod sequencer;
 
 use std::collections::HashMap;
 use devices::Device;
-use modules::*;
+use synth::modules::*;
+use synth::{modules, settings, sound};
 use crate::keyboard::Keyboard;
 use crate::notes::Note;
 use crate::sequencer::Sequencer;

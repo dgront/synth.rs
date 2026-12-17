@@ -1,4 +1,6 @@
 use std::collections::HashMap;
+use std::fmt;
+
 use crate::sound::SoundWave;
 
 /// Represents a parameter value that can be set on a module in the synthesizer.
@@ -20,18 +22,97 @@ pub enum Parameter {
     Mix(f64),
 }
 
+impl Parameter {
+    /// Parses a lowercase `snake_case` parameter name and its text value.
+    ///
+    /// Surrounding whitespace is ignored. Numbers must be finite, gates use `true`
+    /// or `false`, and waveforms use lowercase names such as `sine` or `sawtooth`.
+    /// For example, `parse_pair("depth", "1.5")` yields `Depth(1.5)`.
+    ///
+    /// # Examples
+    /// ```
+    /// # use synth::modules::Parameter;
+    /// # fn main() -> Result<(), Box<dyn std::error::Error>> {
+    /// let param = Parameter::parse_pair("depth", "1.5")?;
+    /// assert!(matches!(param, Parameter::Depth(1.5)));
+    /// # Ok(())
+    /// # }
+    /// ```
+    pub fn parse_pair(name: &str, value: &str) -> Result<Self, ParameterParseError> {
+        let name = name.trim();
+        let value = value.trim();
+        let invalid_value = |expected| ParameterParseError::InvalidValue {
+            name: name.into(),
+            value: value.into(),
+            expected,
+        };
+        let number = || {
+            value
+                .parse::<f64>()
+                .ok()
+                .filter(|number| number.is_finite())
+                .ok_or_else(|| invalid_value("a finite number"))
+        };
+
+        Ok(match name {
+            "frequency" => Self::Frequency(number()?),
+            "frequency_ratio" => Self::FrequencyRatio(number()?),
+            "volume" => Self::Volume(number()?),
+            "waveform" => Self::Waveform(value.parse().map_err(invalid_value)?),
+            "gate" => Self::Gate(value.parse().map_err(|_| invalid_value("true or false"))?),
+            "depth" => Self::Depth(number()?),
+            "gain" => Self::Gain(number()?),
+            "resonance" => Self::Resonance(number()?),
+            "mix" => Self::Mix(number()?),
+            _ => return Err(ParameterParseError::UnknownParameter { name: name.into() }),
+        })
+    }
+}
+
+/// Describes why a name and value pair could not be parsed as a parameter.
+#[derive(Debug)]
+pub enum ParameterParseError {
+    /// The name does not identify a parameter.
+    UnknownParameter { name: String },
+    /// The value did not match the type expected for this parameter.
+    InvalidValue {
+        name: String,
+        value: String,
+        expected: &'static str,
+    },
+}
+
+impl fmt::Display for ParameterParseError {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        match self {
+            Self::UnknownParameter { name } => write!(f, "unknown parameter {name:?}"),
+            Self::InvalidValue {
+                name,
+                value,
+                expected,
+            } => write!(
+                f,
+                "invalid value {value:?} for parameter {name:?} (expected {expected})"
+            ),
+        }
+    }
+}
+
+impl std::error::Error for ParameterParseError {}
+
 
 /// Represents a message sent to a module in the synthesizer to set a [`Parameter`] value.
 ///
 /// The [`RtMessage`] struct contains the name of the receiving module and the parameter value
 /// to be set on that module. This allows for real-time control of scalar module parameters
 /// (such as gate state or volume value) during audio processing. Once constructed, such a message
-/// may be sent by [`Synthesizer::send_message()`](crate::synthesizer::Synthesizer::send_message) method.
+/// may be sent by the synthesizer's `send_message` method.
 /// Vector parameters (like audio buffers) are not sent via messages, but rather through the input/output connections
 /// of the modules.
 ///
 /// # Example
 /// ```
+/// # use synth::modules::{Parameter, RtMessage};
 /// let msg = RtMessage::new("Oscillator1", Parameter::Frequency(440.0));
 /// ```
 pub struct RtMessage {

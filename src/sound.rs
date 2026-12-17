@@ -1,4 +1,5 @@
 use std::f64::consts::TAU;
+use std::str::FromStr;
 use crate::settings::DT;
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -8,6 +9,21 @@ pub enum SoundWave {
     Square,
     Triangle,
     Sawtooth,
+}
+
+impl FromStr for SoundWave {
+    type Err = &'static str;
+
+    /// Parses the lowercase name of a waveform.
+    fn from_str(name: &str) -> Result<Self, Self::Err> {
+        match name {
+            "sine" => Ok(Self::Sine),
+            "square" => Ok(Self::Square),
+            "triangle" => Ok(Self::Triangle),
+            "sawtooth" => Ok(Self::Sawtooth),
+            _ => Err("sine, square, triangle, or sawtooth"),
+        }
+    }
 }
 
 impl SoundWave {
