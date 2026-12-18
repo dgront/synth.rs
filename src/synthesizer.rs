@@ -95,6 +95,9 @@ pub(crate) fn validate_patch(module_configs: &[ModuleConfig], pipeline: &[Pipeli
             return Err(invalid_config(format!("module {name:?} requires AudioIn")));
         }
         for (&port, &buffer) in &step.inputs {
+            if matches!(module, ModuleConfig::Mixer { .. }) != matches!(port, Input::MixerChannel(_)) {
+                return Err(invalid_config(format!("module {name:?} cannot use input {port:?}")));
+            }
             if buffer >= step.output || !outputs.contains(&buffer) {
                 return Err(invalid_config(format!(
                     "module {name:?} input {port:?} requires an earlier producer of buffer {buffer} below output {}",

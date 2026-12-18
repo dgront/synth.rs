@@ -34,6 +34,10 @@ mod freeverb;
 pub use freeverb::Freeverb;
 
 #[doc(hidden)]
+mod mixer;
+pub use mixer::Mixer;
+
+#[doc(hidden)]
 mod vca;
 pub use vca::*;
 

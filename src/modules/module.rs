@@ -19,6 +19,8 @@ pub enum Parameter {
     Gate(bool),
     Depth(f64),
     Gain(f64),
+    /// Linear gain for a numbered mixer jack, starting at 1.
+    ChannelGain(usize, f64),
     Resonance(f64),
     Mix(f64),
     RoomSize(f64),
@@ -30,6 +32,7 @@ impl Parameter {
     ///
     /// Surrounding whitespace is ignored. Numbers must be finite, gates use `true`
     /// or `false`, and waveforms use lowercase names such as `sine` or `sawtooth`.
+    /// Mixer channel gains use names such as `gain_3`.
     /// For example, `parse_pair("depth", "1.5")` yields `Depth(1.5)`.
     ///
     /// # Examples
@@ -69,7 +72,15 @@ impl Parameter {
             "mix" => Self::Mix(number()?),
             "room_size" => Self::RoomSize(number()?),
             "damping" => Self::Damping(number()?),
-            _ => return Err(ParameterParseError::UnknownParameter { name: name.into() }),
+            _ => {
+                let channel = name.strip_prefix("gain_").and_then(channel_number)
+                    .ok_or_else(|| ParameterParseError::UnknownParameter { name: name.into() })?;
+                let gain = number()?;
+                if !(gain as f32).is_finite() {
+                    return Err(invalid_value("a finite 32-bit gain"));
+                }
+                Self::ChannelGain(channel, gain)
+            }
         })
     }
 }
@@ -143,6 +154,8 @@ pub enum Input {
     Gain,
     /// Per-sample filter resonance modulation.
     Resonance,
+    /// A mixer audio input jack, numbered from 1.
+    MixerChannel(usize),
 }
 
 impl FromStr for Input {
@@ -156,9 +169,17 @@ impl FromStr for Input {
             "frequency" => Ok(Self::Frequency),
             "gain" => Ok(Self::Gain),
             "resonance" => Ok(Self::Resonance),
-            _ => Err(format!("unknown input port {port:?}")),
+            _ => port.strip_prefix("audio_in_").and_then(channel_number)
+                .map(Self::MixerChannel).ok_or_else(|| format!("unknown input port {port:?}")),
         }
     }
+}
+
+fn channel_number(suffix: &str) -> Option<usize> {
+    if suffix.starts_with('0') || !suffix.bytes().all(|byte| byte.is_ascii_digit()) {
+        return None;
+    }
+    suffix.parse().ok()
 }
 
 /// Represents a module in the synthesizer.

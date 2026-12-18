@@ -1,9 +1,9 @@
-use std::{fs, io, path::Path};
+use std::{collections::HashMap, fs, io, path::Path};
 
 use toml::{Table, Value};
 
 use super::{
-    ADSREnvelope, BiquadFilter, Chorus, Freeverb, LFO, LowPassFilter, Module, Oscillator,
+    ADSREnvelope, BiquadFilter, Chorus, Freeverb, Input, LFO, LowPassFilter, Mixer, Module, Oscillator,
     UnisonOscillator, VCA,
 };
 use crate::sound::SoundWave;
@@ -54,6 +54,10 @@ pub enum ModuleConfig {
         damping: f64,
         mix: f64,
     },
+    Mixer {
+        name: String,
+        gains: HashMap<usize, f32>,
+    },
     LowPassFilter {
         name: String,
         cutoff: f64,
@@ -81,6 +85,7 @@ impl ModuleConfig {
             | Self::ADSREnvelope { name, .. }
             | Self::Chorus { name, .. }
             | Self::Freeverb { name, .. }
+            | Self::Mixer { name, .. }
             | Self::LowPassFilter { name, .. }
             | Self::BiquadFilter { name, .. }
             | Self::VCA { name, .. } => name,
@@ -131,6 +136,7 @@ impl ModuleConfig {
             Self::Freeverb { name, room_size, damping, mix } => {
                 Box::new(Freeverb::from_attrs(name, room_size, damping, mix))
             }
+            Self::Mixer { name, gains } => Box::new(Mixer::from_attrs(name, gains)),
             Self::LowPassFilter { name, cutoff, depth } => {
                 Box::new(LowPassFilter::from_attrs(name, cutoff, depth))
             }
@@ -197,6 +203,7 @@ impl ModuleConfig {
                 damping: number(table, "damping")?,
                 mix: number(table, "mix")?,
             },
+            "mixer" => Self::Mixer { name, gains: mixer_gains(table)? },
             "low_pass_filter" => Self::LowPassFilter {
                 name,
                 cutoff: number(table, "cutoff")?,
@@ -271,6 +278,23 @@ fn gate(table: &Table) -> io::Result<bool> {
 fn waveform(table: &Table) -> io::Result<SoundWave> {
     text(table, "waveform")?.parse()
         .map_err(|expected| invalid_data(format!("waveform must be {expected}")))
+}
+
+fn mixer_gains(table: &Table) -> io::Result<HashMap<usize, f32>> {
+    let Some(value) = table.get("gains") else {
+        return Ok(HashMap::new());
+    };
+    let gains = value.as_table().ok_or_else(|| invalid_data("gains must be a table"))?;
+    gains.keys().map(|port| {
+        let Ok(Input::MixerChannel(channel)) = port.parse() else {
+            return Err(invalid_data(format!("invalid mixer gain jack {port:?}")));
+        };
+        let gain = number(gains, port)? as f32;
+        if !gain.is_finite() {
+            return Err(invalid_data(format!("gain for {port:?} must fit in f32")));
+        }
+        Ok((channel, gain))
+    }).collect()
 }
 
 fn invalid_data(message: impl Into<String>) -> io::Error {

@@ -56,6 +56,7 @@ impl Module for Freeverb {
     }
 
     fn sample(&mut self, inputs: &HashMap<Input, &[f32]>, output: &mut [f32]) {
+
         let audio = inputs.get(&Input::AudioIn).expect("Freeverb requires AudioIn");
         assert_eq!(audio.len(), output.len());
 

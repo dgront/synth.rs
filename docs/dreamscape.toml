@@ -1,6 +1,8 @@
-# Dreamscape
-# Ambient synthesizer with slow modulation
-# D minor, 72 BPM
+# Dreamscape II
+# Layered ambient synthesizer
+# D minor, 30 BPM
+
+# --- Modulation sources ---
 
 [[modules]]
 kind = "lfo"
@@ -11,12 +13,50 @@ gate = true
 waveform = "sine"
 
 [[modules]]
+kind = "lfo"
+name = "LFO2"
+frequency = 0.23
+depth = 0.003
+gate = true
+waveform = "sine"
+
+# --- Oscillator layers ---
+
+# Warm tonal body
+[[modules]]
 kind = "unison_oscillator"
 name = "Wave1"
 n_voices = 3
 detune_fraction = 0.05
 waveform = "triangle"
 gate = true
+
+# Rich harmonic texture
+[[modules]]
+kind = "unison_oscillator"
+name = "Wave2"
+n_voices = 2
+detune_fraction = 0.12
+waveform = "sawtooth"
+gate = true
+
+# Stable tonal foundation
+[[modules]]
+kind = "oscillator"
+name = "Wave3"
+frequency = 293.66
+frequency_ratio = -12.0
+waveform = "sine"
+gate = true
+
+# --- Mixer ---
+
+[[modules]]
+kind = "mixer"
+name = "Mixer1"
+gains = { audio_in_1 = 0.65, audio_in_2 = 0.25, audio_in_3 = 0.10 }
+
+# --- Amplitude envelope ---
 
 [[modules]]
 kind = "adsr_envelope"
@@ -28,64 +68,107 @@ sustain_time = 2.0
 sustain_level = 0.65
 release_time = 0.35
 
+# --- Filter envelope ---
+
+[[modules]]
+kind = "adsr_envelope"
+name = "Env2"
+attack_time = 0.55
+decay_time = 0.8
+decay_level = 0.6
+sustain_time = 2.0
+sustain_level = 0.4
+release_time = 0.6
+
+# --- Filter ---
+
 [[modules]]
 kind = "biquad_filter"
 name = "Filter1"
-cutoff = 950.0
-resonance = 3.8
-depth = 1.2
+cutoff = 750.0
+resonance = 1.8
+depth = 1.8
 
-[[modules]]
-kind = "chorus"
-name = "Chorus"
-frequency = 0.27
-depth = 0.5
-mix = 0.45
+# --- Amplifier ---
 
 [[modules]]
 kind = "vca"
 name = "VCA"
-gain = 0.8
+gain = 0.7
 
-# Signal processing pipeline
+# --- Effects ---
+
+[[modules]]
+kind = "freeverb"
+name = "Reverb"
+room_size = 0.74
+damping = 0.95
+mix = 0.35
+
+# --- Signal processing pipeline ---
 
 [[connections]]
 module = "LFO1"
 output = 0
 
 [[connections]]
-module = "Env1"
+module = "LFO2"
 output = 1
 
 [[connections]]
-module = "Wave1"
+module = "Env1"
 output = 2
+
+[[connections]]
+module = "Env2"
+output = 3
+
+[[connections]]
+module = "Wave1"
+output = 4
 inputs = { frequency = 0 }
 
 [[connections]]
+module = "Wave2"
+output = 5
+inputs = { frequency = 1 }
+
+[[connections]]
+module = "Wave3"
+output = 6
+
+[[connections]]
+module = "Mixer1"
+output = 7
+inputs = { audio_in_1 = 4, audio_in_2 = 5, audio_in_3 = 6 }
+
+[[connections]]
 module = "Filter1"
-output = 3
-inputs = { audio_in = 2, frequency = 1 }
+output = 8
+inputs = { audio_in = 7, frequency = 3 }
 
 [[connections]]
 module = "VCA"
-output = 4
-inputs = { audio_in = 3, gain = 1 }
+output = 9
+inputs = { audio_in = 8, gain = 2 }
 
 [[connections]]
-module = "Chorus"
-output = 5
-inputs = { audio_in = 4 }
+module = "Reverb"
+output = 10
+inputs = { audio_in = 9 }
 
+# --- Keyboard ---
 
 [keyboard]
-frequency_targets = ["Wave1"]
-gate_targets = ["Env1"]
+frequency_targets = ["Wave1", "Wave2", "Wave3"]
+gate_targets = ["Env1", "Env2"]
+
+# --- Sequencer ---
 
 [sequencer]
 bpm = 30.0
-frequency_targets = ["Wave1"]
-gate_targets = ["Env1"]
+frequency_targets = ["Wave1", "Wave2", "Wave3"]
+gate_targets = ["Env1", "Env2"]
 
 steps = [
     { frequency = 293.66, gate = 0.65 }, # D4
@@ -97,4 +180,3 @@ steps = [
     { frequency = 440.00, gate = 0.65 }, # A4
     { frequency = 349.23, gate = 0.65 }, # F4
 ]
-
