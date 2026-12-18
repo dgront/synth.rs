@@ -1,0 +1,99 @@
+# Dreamscape
+# Ambient synthesizer with slow modulation
+# D minor, 72 BPM
+
+[[modules]]
+kind = "lfo"
+name = "LFO1"
+frequency = 1.5
+depth = 0.001
+gate = true
+waveform = "sine"
+
+[[modules]]
+kind = "unison_oscillator"
+name = "Wave1"
+n_voices = 3
+detune_fraction = 0.12
+waveform = "triangle"
+gate = true
+
+[[modules]]
+kind = "adsr_envelope"
+name = "Env1"
+attack_time = 0.3
+decay_time = 0.45
+decay_level = 0.8
+sustain_time = 2.0
+sustain_level = 0.65
+release_time = 0.35
+
+[[modules]]
+kind = "biquad_filter"
+name = "Filter1"
+cutoff = 950.0
+resonance = 3.8
+depth = 1.2
+
+[[modules]]
+kind = "chorus"
+name = "Chorus"
+frequency = 0.27
+depth = 0.5
+mix = 0.45
+
+[[modules]]
+kind = "vca"
+name = "VCA"
+gain = 0.8
+
+# Signal processing pipeline
+
+[[connections]]
+module = "LFO1"
+output = 0
+
+[[connections]]
+module = "Env1"
+output = 1
+
+[[connections]]
+module = "Wave1"
+output = 2
+inputs = { frequency = 0 }
+
+[[connections]]
+module = "Filter1"
+output = 3
+inputs = { audio_in = 2, frequency = 1 }
+
+[[connections]]
+module = "Chorus"
+output = 4
+inputs = { audio_in = 3 }
+
+[[connections]]
+module = "VCA"
+output = 5
+inputs = { audio_in = 4, gain = 1 }
+
+[keyboard]
+frequency_targets = ["Wave1"]
+gate_targets = ["Env1"]
+
+[sequencer]
+bpm = 32.0
+frequency_targets = ["Wave1"]
+gate_targets = ["Env1"]
+
+steps = [
+    { frequency = 293.66, gate = 0.65 }, # D4
+    { frequency = 440.00, gate = 0.65 }, # A4
+    { frequency = 523.26, gate = 0.65 }, # C5
+    { frequency = 698.46, gate = 0.65 }, # F5
+    { frequency = 659.25, gate = 0.65 }, # E5
+    { frequency = 523.26, gate = 0.65 }, # C5
+    { frequency = 440.00, gate = 0.65 }, # A4
+    { frequency = 349.23, gate = 0.65 }, # F4
+]
+

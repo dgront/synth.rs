@@ -24,13 +24,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let args = Args::parse();
     let mut synth = match args.patch {
         Some(path) => Synthesizer::from_toml(&path)?,
-        None => {
-            let synth = Synthesizer::from_toml_str(include_str!("default_patch.toml"))?;
-            synth.send_message(RtMessage::new("LFO1", Parameter::Depth(0.01)));
-            synth.send_message(RtMessage::new("LFO1", Parameter::Frequency(10.0)));
-            synth.send_message(RtMessage::new("Filter1", Parameter::Depth(2.5)));
-            synth
-        }
+        None => Synthesizer::from_toml_str(include_str!("../docs/retro_synth_bass.toml"))?
     };
     println!("Synthesizer running. Press Ctrl+C to stop.");
     synth.run()

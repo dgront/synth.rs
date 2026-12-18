@@ -1,0 +1,64 @@
+[[modules]]
+kind = "unison_oscillator"
+name = "Wave1"
+n_voices = 2
+detune_fraction = 0.1
+waveform = "sawtooth"
+gate = true
+
+[[modules]]
+kind = "adsr_envelope"
+name = "Env1"
+attack_time = 0.005
+decay_time = 0.09
+decay_level = 0.35
+sustain_time = 1.0
+sustain_level = 0.25
+release_time = 0.025
+gate = false
+
+[[modules]]
+kind = "chorus"
+name = "Chorus"
+frequency = 0.15
+depth = 0.3
+mix = 0.3
+
+[[modules]]
+kind = "vca"
+name = "VCA"
+gain = 0.7
+
+[[connections]]
+module = "Wave1"
+output = 0
+
+[[connections]]
+module = "Env1"
+output = 1
+
+[[connections]]
+module = "Chorus"
+output = 2
+inputs = { audio_in = 0 }
+
+[[connections]]
+module = "VCA"
+output = 3
+inputs = { audio_in = 2, gain = 1 }
+
+[sequencer]
+bpm = 120.0
+frequency_targets = ["Wave1"]
+gate_targets = ["Env1"]
+
+steps = [
+    { frequency = 110.00, gate = 0.65 },
+    { frequency = 110.00, gate = 0.40 },
+    { frequency = 220.00, gate = 0.65 },
+    { frequency =   0.00, gate = 0.00 },
+    { frequency = 110.00, gate = 0.65 },
+    { frequency = 164.81, gate = 0.50 },
+    { frequency = 110.00, gate = 0.40 },
+    { frequency = 196.00, gate = 0.55 },
+]
