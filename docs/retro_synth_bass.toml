@@ -1,7 +1,7 @@
 [[modules]]
 kind = "unison_oscillator"
 name = "Wave1"
-n_voices = 2
+n_voices = 1
 detune_fraction = 0.1
 waveform = "sawtooth"
 gate = true
@@ -21,7 +21,7 @@ gate = false
 kind = "chorus"
 name = "Chorus"
 frequency = 0.15
-depth = 0.3
+depth = 0.1
 mix = 0.3
 
 [[modules]]

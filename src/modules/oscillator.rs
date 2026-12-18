@@ -8,7 +8,9 @@ use crate::sound::SoundWave;
 pub struct Oscillator {
     /// Detune offset in semitones applied when the base frequency is set.
     frequency_ratio: f64,
+    /// Base frequency in hertz, modified further by the stored detune offset.
     frequency: f64,
+    /// Gate state; when false, the oscillator outputs zeros.
     gate: bool,
     phase: f64,
     waveform: SoundWave,

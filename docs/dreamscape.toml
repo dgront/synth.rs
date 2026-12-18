@@ -14,7 +14,7 @@ waveform = "sine"
 kind = "unison_oscillator"
 name = "Wave1"
 n_voices = 3
-detune_fraction = 0.12
+detune_fraction = 0.05
 waveform = "triangle"
 gate = true
 
@@ -82,7 +82,7 @@ frequency_targets = ["Wave1"]
 gate_targets = ["Env1"]
 
 [sequencer]
-bpm = 32.0
+bpm = 50.0
 frequency_targets = ["Wave1"]
 gate_targets = ["Env1"]
 

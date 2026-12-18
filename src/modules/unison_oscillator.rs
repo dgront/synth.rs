@@ -2,12 +2,14 @@ use std::collections::{HashMap, TryReserveError};
 use log::info;
 use crate::Module;
 use crate::modules::{Input, Oscillator, Parameter};
+use crate::settings::BUFFER_FRAMES;
 use crate::sound::SoundWave;
 
 /// Holds a bank of oscillators with shared pitch, gate, and waveform controls.
 pub struct UnisonOscillator {
     name: String,
-    oscillators: Vec<Oscillator>
+    oscillators: Vec<Oscillator>,
+    scratch: [f32; BUFFER_FRAMES],
 }
 
 impl Module for UnisonOscillator {
@@ -35,17 +37,22 @@ impl Module for UnisonOscillator {
     /// Returns the name of the unison oscillator module.
     fn name(&self) -> &str { &self.name }
 
-    /// Renders each voice in turn and writes the last voice's signal divided by the voice count.
+    /// Renders and averages all voices for up to `BUFFER_FRAMES` samples.
     fn sample(&mut self, inputs: &HashMap<Input, &[f32]>, output: &mut [f32]) {
 
-        // ---------- Clear the output buffer before mixing; leave zeros when all the gates are closed
         output.fill(0.0);
+        if self.oscillators.is_empty() { return; }
 
-        for o in &mut self.oscillators { o.sample(inputs, output); }
-
-        for sample in output.iter_mut() {
-            *sample /= self.oscillators.len() as f32; // Normalize the mixed output
+        let scratch = &mut self.scratch[..output.len()];
+        for oscillator in &mut self.oscillators {
+            oscillator.sample(inputs, scratch);
+            for (mixed, &sample) in output.iter_mut().zip(scratch.iter()) {
+                *mixed += sample;
+            }
         }
+
+        let voice_count = self.oscillators.len() as f32;
+        for sample in output { *sample /= voice_count; }
     }
 }
 
@@ -84,6 +91,6 @@ impl UnisonOscillator {
             oscillators.push(Oscillator::from_attrs(voice_detune_offset, 440.0, false, SoundWave::Sine, name));
         }
 
-        Ok(Self { name: name_s, oscillators })
+        Ok(Self { name: name_s, oscillators, scratch: [0.0; BUFFER_FRAMES] })
     }
 }
