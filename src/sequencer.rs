@@ -1,14 +1,44 @@
-
+use std::io;
 use std::sync::mpsc::SyncSender;
 use std::thread;
 use std::time::{Duration, Instant};
 
+use toml::{Table, Value};
+
+use crate::io_utils::read_targets;
 use crate::modules::{Parameter, RtMessage};
 
-#[derive(Clone, Copy)]
+/// Represents a single step in a music [`Sequencer`]
+#[derive(Debug, Clone, Copy)]
 pub struct Step {
+    /// Frequency in hertz for this step. A value of 0.0 indicates a rest.
     pub frequency: f64,
-    pub gate: f64, // 0.0 = rest, 1.0 = full step
+    /// The fraction of the time this [`Step`] actually plays sound
+    ///
+    /// 0.0 = rest, 1.0 = full step
+    pub gate: f64,
+}
+
+
+const DEFAULT_BEATS_PER_BAR: u32 = 4;
+
+/// Returns the duration of a single `Sequencer` step in seconds.
+///
+/// This is computed based on the tempo in beats per minute, the number of beats per bar, and the number of steps in the sequence.
+fn seconds_per_step(bpm: f64, beats_per_bar: u32, steps: usize) -> f64 {
+    60.0 / bpm * f64::from(beats_per_bar) / steps as f64
+}
+
+fn read_number(table: &Table, key: &str) -> Option<f64> {
+    let value = table.get(key)?;
+    value
+        .as_float()
+        .or_else(|| value.as_integer().map(|value| value as f64))
+        .filter(|value| value.is_finite())
+}
+
+fn invalid_data(message: impl Into<String>) -> io::Error {
+    io::Error::new(io::ErrorKind::InvalidData, message.into())
 }
 
 pub struct Sequencer {
@@ -28,7 +58,7 @@ impl Sequencer {
             gate_ports: Vec::new(),
             steps: vec![Step { frequency: 0.0, gate: 0.0}; 8],
             bpm: 120.0,
-            beats_per_bar: 4,
+            beats_per_bar: DEFAULT_BEATS_PER_BAR,
         }
     }
 
@@ -52,10 +82,7 @@ impl Sequencer {
     }
 
     pub fn set_step(&mut self, index: usize, frequency: f64, gate: f64) {
-        self.steps[index] = Step {
-            frequency,
-            gate: gate.clamp(0.0, 1.0),
-        };
+        self.steps[index] = Step { frequency, gate: gate.clamp(0.0, 1.0)};
     }
 
     pub fn set_steps(&mut self, steps: Vec<(f64, f64)>) {
@@ -68,30 +95,22 @@ impl Sequencer {
 
     fn send_frequency(&self, frequency: f64) {
         for module in &self.frequency_ports {
-            let _ = self.tx.send(
-                RtMessage::new(
-                    module.clone(),
-                    Parameter::Frequency(frequency),
-                )
-            );
+            let _ = self.tx.send(RtMessage::new(module.clone(), Parameter::Frequency(frequency)));
         }
     }
 
     fn send_gate(&self, state: bool) {
         for module in &self.gate_ports {
-            let _ = self.tx.send(
-                RtMessage::new(
-                    module.clone(),
-                    Parameter::Gate(state),
-                )
-            );
+            let _ = self.tx.send(RtMessage::new(module.clone(), Parameter::Gate(state)));
         }
     }
 
     pub fn run(&self) {
-        let step_duration = Duration::from_secs_f64(
-            60.0 / self.bpm * self.beats_per_bar as f64 / self.steps.len() as f64
-        );
+        let step_duration = Duration::from_secs_f64(seconds_per_step(
+            self.bpm,
+            self.beats_per_bar,
+            self.steps.len(),
+        ));
 
         let mut gate_open = false;
         let mut next_step = Instant::now();
@@ -136,5 +155,97 @@ impl Sequencer {
                 }
             }
         }
+    }
+}
+
+#[derive(Debug)]
+pub struct SequencerConfig {
+    pub bpm: f64,
+    pub steps: Vec<Step>,
+    pub frequency_targets: Vec<String>,
+    pub gate_targets: Vec<String>,
+}
+
+impl SequencerConfig {
+    /// Constructs a sequencer that sends its configured steps and routes.
+    pub fn build(self, tx: SyncSender<RtMessage>) -> io::Result<Sequencer> {
+        self.validate_timing()?;
+        for (index, step) in self.steps.iter().enumerate() {
+            if !step.frequency.is_finite() || step.frequency < 0.0 {
+                return Err(invalid_data(format!(
+                    "steps[{index}].frequency must be a nonnegative finite number"
+                )));
+            }
+            if !(0.0..=1.0).contains(&step.gate) {
+                return Err(invalid_data(format!("steps[{index}].gate must be in 0..=1")));
+            }
+        }
+        Ok(Sequencer {
+            tx,
+            frequency_ports: self.frequency_targets,
+            gate_ports: self.gate_targets,
+            steps: self.steps,
+            bpm: self.bpm,
+            beats_per_bar: DEFAULT_BEATS_PER_BAR,
+        })
+    }
+
+    /// Reads a sequencer table with a tempo and a nonempty sequence of steps.
+    /// Omitted target lists are empty.
+    pub fn from_toml_table(table: &Table) -> io::Result<Self> {
+        let bpm = read_number(table, "bpm")
+            .filter(|&bpm| bpm > 0.0)
+            .ok_or_else(|| invalid_data("bpm must be a positive finite number"))?;
+        let steps = table
+            .get("steps")
+            .and_then(Value::as_array)
+            .filter(|steps| !steps.is_empty())
+            .ok_or_else(|| invalid_data("steps must be a nonempty array"))?;
+        let steps = steps
+            .iter()
+            .enumerate()
+            .map(|(index, step)| {
+                let step = step
+                    .as_table()
+                    .ok_or_else(|| invalid_data(format!("steps[{index}] must be a table")))?;
+                let frequency = read_number(step, "frequency")
+                    .filter(|&value| value >= 0.0)
+                    .ok_or_else(|| {
+                        invalid_data(format!(
+                            "steps[{index}].frequency must be a nonnegative finite number"
+                        ))
+                    })?;
+                let gate = read_number(step, "gate")
+                    .filter(|value| (0.0..=1.0).contains(value))
+                    .ok_or_else(|| invalid_data(format!("steps[{index}].gate must be in 0..=1")))?;
+                Ok(Step { frequency, gate })
+            })
+            .collect::<io::Result<Vec<_>>>()?;
+
+        let config = Self {
+            bpm,
+            steps,
+            frequency_targets: read_targets(table, "frequency_targets")?,
+            gate_targets: read_targets(table, "gate_targets")?,
+        };
+        config.validate_timing()?;
+        Ok(config)
+    }
+
+    fn validate_timing(&self) -> io::Result<()> {
+        if !self.bpm.is_finite() || self.bpm <= 0.0 {
+            return Err(invalid_data("bpm must be a positive finite number"));
+        }
+        if self.steps.is_empty() {
+            return Err(invalid_data("steps must be a nonempty array"));
+        }
+        let seconds = seconds_per_step(self.bpm, DEFAULT_BEATS_PER_BAR, self.steps.len());
+        Duration::try_from_secs_f64(seconds)
+            .ok()
+            .filter(|duration| {
+                !duration.is_zero() && Instant::now().checked_add(*duration).is_some()
+            })
+            .ok_or_else(|| invalid_data("bpm and step count give an unsupported step duration"))?;
+        Ok(())
     }
 }

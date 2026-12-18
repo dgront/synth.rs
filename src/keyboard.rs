@@ -1,12 +1,61 @@
 use std::collections::HashSet;
-use std::sync::mpsc::SyncSender;
+use std::io;
 use std::str::FromStr;
-use log::{debug, info};
+use std::sync::mpsc::SyncSender;
 
-use crate::modules::{RtMessage};
+use log::{debug, info};
+use toml::Table;
+
+use crate::io_utils::read_targets;
 use crate::modules::Parameter::{Frequency, Gate, Waveform};
+use crate::modules::RtMessage;
 use crate::notes::Note;
 use crate::sound::SoundWave;
+
+#[derive(Debug)]
+pub struct KeyboardConfig {
+    pub frequency_targets: Vec<String>,
+    pub gate_targets: Vec<String>,
+}
+
+impl KeyboardConfig {
+    /// Constructs a keyboard that routes messages to the configured modules.
+    pub fn build(self, tx: SyncSender<RtMessage>) -> Keyboard {
+        let mut keyboard = Keyboard::new(tx);
+        for target in self.frequency_targets {
+            keyboard.connect_frequency(target);
+        }
+        for target in self.gate_targets {
+            keyboard.connect_gate(target);
+        }
+        keyboard
+    }
+
+    /// Reads a keyboard table. Omitted target lists are empty.
+    pub fn from_toml_table(table: &Table) -> io::Result<Self> {
+        Ok(Self {
+            frequency_targets: read_targets(table, "frequency_targets")?,
+            gate_targets: read_targets(table, "gate_targets")?,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn decodes_targets_and_rejects_non_string_entries() {
+        let table = r#"gate_targets = ["Env1"]"#.parse::<Table>().unwrap();
+        let config = KeyboardConfig::from_toml_table(&table).unwrap();
+        assert!(config.frequency_targets.is_empty());
+        assert_eq!(config.gate_targets, ["Env1"]);
+
+        let table = "gate_targets = [42]".parse::<Table>().unwrap();
+        let error = KeyboardConfig::from_toml_table(&table).unwrap_err();
+        assert_eq!(error.to_string(), "gate_targets[0] must be a string");
+    }
+}
 
 pub struct Keyboard {
     tx: SyncSender<RtMessage>,

@@ -1,13 +1,14 @@
 use std::collections::HashMap;
 use std::fmt;
+use std::str::FromStr;
 
 use crate::sound::SoundWave;
 
 /// Represents a parameter value that can be set on a module in the synthesizer.
 ///
-/// A [`Module`] implements the `set_parameter()` method, which takes a [`Parameter`] enum value.
-/// This allows for real-time control of scalar module parameters (such as gate state or volume value)
-/// during audio processing. Vector parameters (like audio buffers) are not sent via messages,
+/// [`Parameter`]s are received by the `set_parameter()` method of a [`Module`] and allow
+/// for real-time control of scalar module parameters (such as gate state or volume value).
+/// Vector parameters (like audio buffers) are not sent via messages,
 /// but rather through the input/output connections of the modules.
 #[derive(Debug, Clone, Copy)]
 pub enum Parameter {
@@ -97,7 +98,7 @@ impl std::error::Error for ParameterParseError {}
 
 /// Represents a message sent to a module in the synthesizer to set a [`Parameter`] value.
 ///
-/// The [`RtMessage`] struct contains the name of the receiving module and the parameter value
+/// The [`RtMessage`] struct contains the `receiver_module` name of the receiver and the parameter `value`
 /// to be set on that module. This allows for real-time control of scalar module parameters
 /// (such as gate state or volume value) during audio processing. Once constructed, such a message
 /// may be sent by the synthesizer's `send_message` method.
@@ -137,7 +138,23 @@ pub enum Input {
     /// Per-sample multiplier for the module's base gain.
     Gain,
     /// Per-sample filter resonance modulation.
-    Resonance
+    Resonance,
+}
+
+impl FromStr for Input {
+    type Err = String;
+
+    /// Parses the name of an input port used in a patch connection.
+    fn from_str(port: &str) -> Result<Self, Self::Err> {
+        match port {
+            "audio_out" => Ok(Self::AudioOut),
+            "audio_in" => Ok(Self::AudioIn),
+            "frequency" => Ok(Self::Frequency),
+            "gain" => Ok(Self::Gain),
+            "resonance" => Ok(Self::Resonance),
+            _ => Err(format!("unknown input port {port:?}")),
+        }
+    }
 }
 
 /// Represents a module in the synthesizer.

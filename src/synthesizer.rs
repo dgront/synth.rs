@@ -1,10 +1,16 @@
-use std::collections::HashMap;
-use std::fs::OpenOptions;
+use std::collections::{BTreeSet, HashMap};
+use std::fs::{self, OpenOptions};
 use std::io;
 use std::io::{BufWriter, Write};
+use std::path::Path;
 use std::sync::mpsc::{sync_channel, Receiver, SyncSender};
+
+use toml::{Table, Value};
+
 use crate::devices::{AudioResult, Device};
-use crate::modules::{Input, Module, RtMessage};
+use crate::keyboard::{Keyboard, KeyboardConfig};
+use crate::modules::{modules_from_toml_table, Input, Module, ModuleConfig, RtMessage};
+use crate::sequencer::{Sequencer, SequencerConfig};
 use crate::settings::{BUFFER_FRAMES, CHANNELS};
 
 pub struct PipelineStep {
@@ -13,20 +19,162 @@ pub struct PipelineStep {
     pub output: usize,
 }
 
+pub(crate) fn read_connections(patch: &Table) -> io::Result<Vec<PipelineStep>> {
+
+    let entries = patch.get("connections").and_then(Value::as_array)
+        .ok_or_else(|| invalid_config("expected a connections array"))?;
+
+    entries.iter().enumerate().map(|(index, entry)| {
+            let table = entry.as_table().ok_or_else(|| invalid_config(format!("connections[{index}] must be a table")))?;
+            read_connection(table).map_err(|error| invalid_config(format!("connections[{index}]: {error}")))
+        }).collect()
+}
+
+fn read_connection(table: &Table) -> io::Result<PipelineStep> {
+
+    let module_id = table.get("module").and_then(Value::as_str)
+        .ok_or_else(|| invalid_config("module must be a string"))?.to_owned();
+    let output = table.get("output").and_then(buffer_index)
+        .ok_or_else(|| invalid_config("output must be a nonnegative buffer index"))?;
+    let mut inputs = HashMap::new();
+    if let Some(value) = table.get("inputs") {
+        let ports = value.as_table().ok_or_else(|| invalid_config("inputs must be a table"))?;
+        for (port, value) in ports {
+            let input = port.parse::<Input>().map_err(invalid_config)?;
+            let buffer = buffer_index(value).ok_or_else(|| {
+                invalid_config(format!("inputs.{port} must be a nonnegative buffer index"))
+            })?;
+            inputs.insert(input, buffer);
+        }
+    }
+    Ok(PipelineStep { module_id, inputs, output })
+}
+
+fn buffer_index(value: &Value) -> Option<usize> {
+    usize::try_from(value.as_integer()?).ok()
+}
+
+fn read_optional_section<T>(patch: &Table, name: &str, decode: impl FnOnce(&Table) -> io::Result<T>) -> io::Result<Option<T>> {
+
+    let Some(value) = patch.get(name) else {
+        return Ok(None);
+    };
+    let table = value.as_table().ok_or_else(|| invalid_config(format!("{name} must be a table")))?;
+    decode(table).map(Some).map_err(|error| invalid_config(format!("{name}: {error}")))
+}
+
+pub(crate) fn validate_patch(module_configs: &[ModuleConfig], pipeline: &[PipelineStep],
+        keyboard: Option<&KeyboardConfig>, sequencer: Option<&SequencerConfig>) -> io::Result<HashMap<usize, usize>> {
+
+    if pipeline.is_empty() {
+        return Err(invalid_config("the synth requires at least one pipeline step"));
+    }
+
+    let mut modules = HashMap::new();
+    for module in module_configs {
+        let name = module.name();
+        if modules.insert(name, module).is_some() {
+            return Err(invalid_config(format!("duplicate module name {name:?}")));
+        }
+    }
+
+    let mut outputs = BTreeSet::new();
+    for step in pipeline {
+        let name = step.module_id.as_str();
+        let module = modules.get(name).ok_or_else(|| {
+            invalid_config(format!("pipeline refers to unknown module {name:?}"))
+        })?;
+        if matches!(
+            module,
+            ModuleConfig::Chorus { .. } | ModuleConfig::LowPassFilter { .. }
+                | ModuleConfig::BiquadFilter { .. } | ModuleConfig::VCA { .. }
+        ) && !step.inputs.contains_key(&Input::AudioIn) {
+            return Err(invalid_config(format!("module {name:?} requires AudioIn")));
+        }
+        for (&port, &buffer) in &step.inputs {
+            if buffer >= step.output || !outputs.contains(&buffer) {
+                return Err(invalid_config(format!(
+                    "module {name:?} input {port:?} requires an earlier producer of buffer {buffer} below output {}",
+                    step.output
+                )));
+            }
+        }
+        outputs.insert(step.output);
+    }
+
+    let controllers = [
+        keyboard.map(|config| {
+            ("keyboard", &config.frequency_targets, &config.gate_targets)
+        }),
+        sequencer.map(|config| {
+            ("sequencer", &config.frequency_targets, &config.gate_targets)
+        }),
+    ];
+    for (controller, frequency_targets, gate_targets) in controllers.into_iter().flatten() {
+        for target in frequency_targets.iter().chain(gate_targets) {
+            if !modules.contains_key(target.as_str()) {
+                return Err(invalid_config(format!(
+                    "{controller} refers to unknown module {target:?}"
+                )));
+            }
+        }
+    }
+    // Keep the relative order of buffer IDs and allocate one buffer for each output ID.
+    Ok(outputs.into_iter().enumerate().map(|(index, id)| (id, index)).collect())
+}
+
+fn invalid_config(message: impl Into<String>) -> io::Error {
+    io::Error::new(io::ErrorKind::InvalidData, message.into())
+}
+
+
 pub struct Synthesizer {
     tx: SyncSender<RtMessage>,
     rx: Receiver<RtMessage>,
     modules: HashMap<String, Box<dyn Module>>,
     device: Device,
     buffers: Vec<[f32; BUFFER_FRAMES]>,
-    pipeline: Vec<PipelineStep>
+    pipeline: Vec<PipelineStep>,
+    keyboard: Option<Keyboard>,
+    sequencer: Option<Sequencer>,
 }
 
 impl Synthesizer {
+    /// Loads modules, connections, and optional controllers from a TOML file.
+    pub fn from_toml(path: &Path) -> AudioResult<Self> {
+        Self::from_toml_str(&fs::read_to_string(path)?)
+    }
+
+    pub fn from_toml_str(source: &str) -> AudioResult<Self> {
+        let patch = source.parse::<Table>()?;
+        let configs = modules_from_toml_table(&patch)?;
+        let pipeline = read_connections(&patch)?;
+        let keyboard = read_optional_section(&patch, "keyboard", KeyboardConfig::from_toml_table)?;
+        let sequencer = read_optional_section(&patch, "sequencer", SequencerConfig::from_toml_table)?;
+        let buffers = validate_patch(&configs, &pipeline, keyboard.as_ref(), sequencer.as_ref())?;
+        let modules = configs.into_iter().map(ModuleConfig::build).collect::<io::Result<Vec<_>>>()?;
+
+        let mut synth = Self::new(Device::new()?);
+        synth.buffers.try_reserve_exact(buffers.len())?;
+        for module in modules {
+            synth.add_module(module);
+        }
+        for mut step in pipeline {
+            for input in step.inputs.values_mut() {
+                *input = buffers[input];
+            }
+            synth.add_connection(&step.module_id, step.inputs, buffers[&step.output]);
+        }
+        synth.keyboard = keyboard.map(|config| config.build(synth.sender()));
+        synth.sequencer = sequencer.map(|config| config.build(synth.sender())).transpose()?;
+        Ok(synth)
+    }
+
     pub fn new(device: Device) -> Self {
         let (tx, rx) = sync_channel(1024);
         let modules: HashMap<String, Box<dyn Module>> = HashMap::new();
-        Self { tx, rx, modules, device, buffers: Vec::new(), pipeline: Vec::new() }
+        Self { tx, rx, modules, device, buffers: Vec::new(), pipeline: Vec::new(),
+            keyboard: None, sequencer: None }
     }
 
     pub fn add_module(&mut self, module: Box<dyn Module>) {
@@ -44,7 +192,9 @@ impl Synthesizer {
         // ---------- Ensure all referenced buffers exist.
         let max_index = inputs.values().copied().chain(std::iter::once(output)).max().unwrap();
         // ---------- Create a new buffer if necessary. Initialize with zeros.
-        self.buffers.resize(max_index + 1, [0.0; BUFFER_FRAMES]);
+        if max_index >= self.buffers.len() {
+            self.buffers.resize(max_index + 1, [0.0; BUFFER_FRAMES]);
+        }
         // ---------- Add the module to the processing pipeline.
         self.pipeline.push(PipelineStep { module_id: module_name.to_string(), inputs, output});
     }
@@ -60,10 +210,12 @@ impl Synthesizer {
 
     pub fn run(&mut self) -> AudioResult<()> {
 
-        // let keyboard = Keyboard::new(self.tx.clone());
-        //
-        // // Spawn a separate thread to run the keyboard input loop.
-        // std::thread::spawn(move || keyboard.run());
+        if let Some(mut keyboard) = self.keyboard.take() {
+            std::thread::spawn(move || keyboard.run());
+        }
+        if let Some(sequencer) = self.sequencer.take() {
+            std::thread::spawn(move || sequencer.run());
+        }
 
         let mut buffer = [0.0f32; BUFFER_FRAMES * CHANNELS];
 

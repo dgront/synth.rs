@@ -2,6 +2,9 @@
 mod module;
 pub use module::*;
 
+mod module_config;
+pub use module_config::{load_modules, modules_from_toml_table, ModuleConfig};
+
 #[doc(hidden)]
 mod lfo;
 pub use lfo::*;

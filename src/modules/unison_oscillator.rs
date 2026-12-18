@@ -1,4 +1,4 @@
-use std::collections::HashMap;
+use std::collections::{HashMap, TryReserveError};
 use log::info;
 use crate::Module;
 use crate::modules::{Input, Oscillator, Parameter};
@@ -21,9 +21,7 @@ impl Module for UnisonOscillator {
                 }
             },
             Parameter::Gate(state) => {
-                for o in &mut self.oscillators {
-                    o.set_gate(state);
-                }
+                self.set_gate(state);
             },
             Parameter::Waveform(waveform) => {
                 for o in &mut self.oscillators {
@@ -59,8 +57,20 @@ impl UnisonOscillator {
 
     /// Creates a bank of 440 Hz sine oscillators with closed gates and the given detune spread in semitones.
     pub fn from_attrs(name: impl Into<String>, n_voices: usize, detune_fraction: f64) -> Self {
+        Self::try_from_attrs(name, n_voices, detune_fraction)
+            .expect("could not allocate oscillator voices")
+    }
 
-        let mut oscillators = Vec::with_capacity(n_voices);
+    pub fn set_gate(&mut self, state: bool) {
+        for o in &mut self.oscillators {
+            o.set_gate(state);
+        }
+    }
+
+    pub(super) fn try_from_attrs(name: impl Into<String>, n_voices: usize, detune_fraction: f64) -> Result<Self, TryReserveError> {
+
+        let mut oscillators = Vec::new();
+        oscillators.try_reserve_exact(n_voices)?;
         let name_s: String = name.into();
         for i in 0..n_voices {
             let spread_factor = if n_voices > 1 {
@@ -74,6 +84,6 @@ impl UnisonOscillator {
             oscillators.push(Oscillator::from_attrs(voice_detune_offset, 440.0, false, SoundWave::Sine, name));
         }
 
-        Self { name: name_s, oscillators }
+        Ok(Self { name: name_s, oscillators })
     }
 }

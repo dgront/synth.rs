@@ -1,0 +1,259 @@
+use std::{fs, io, path::Path};
+
+use toml::{Table, Value};
+
+use super::{ADSREnvelope, BiquadFilter, Chorus, LFO, LowPassFilter, Module, Oscillator, UnisonOscillator, VCA};
+use crate::sound::SoundWave;
+
+/// Initial settings for a synthesizer module.
+#[derive(Debug)]
+pub enum ModuleConfig {
+    /// Settings for a bank of detuned oscillators.
+    UnisonOscillator {
+        name: String,
+        n_voices: usize,
+        /// Maximum detuning in semitones on either side of the base pitch.
+        detune_fraction: f64,
+        gate: bool,
+    },
+    Oscillator {
+        name: String,
+        frequency: f64,
+        frequency_ratio: f64,
+        gate: bool,
+        waveform: SoundWave,
+    },
+    LFO {
+        name: String,
+        frequency: f64,
+        depth: f64,
+        gate: bool,
+        waveform: SoundWave,
+    },
+    ADSREnvelope {
+        name: String,
+        attack_time: f64,
+        decay_time: f64,
+        decay_level: f64,
+        sustain_time: f64,
+        sustain_level: f64,
+        release_time: f64,
+    },
+    Chorus {
+        name: String,
+        frequency: f64,
+        depth: f64,
+        mix: f64,
+    },
+    LowPassFilter {
+        name: String,
+        cutoff: f64,
+        depth: f64,
+    },
+    BiquadFilter {
+        name: String,
+        cutoff: f64,
+        resonance: f64,
+        depth: f64,
+    },
+    VCA {
+        name: String,
+        gain: f64,
+    },
+}
+
+impl ModuleConfig {
+    /// Returns the name used to route audio and control messages to this module.
+    pub fn name(&self) -> &str {
+        match self {
+            Self::UnisonOscillator { name, .. }
+            | Self::Oscillator { name, .. }
+            | Self::LFO { name, .. }
+            | Self::ADSREnvelope { name, .. }
+            | Self::Chorus { name, .. }
+            | Self::LowPassFilter { name, .. }
+            | Self::BiquadFilter { name, .. }
+            | Self::VCA { name, .. } => name,
+        }
+    }
+
+    /// Constructs the DSP module with the configured initial settings.
+    pub fn build(self) -> io::Result<Box<dyn Module>> {
+        let module: Box<dyn Module> = match self {
+            Self::UnisonOscillator { name, n_voices, detune_fraction, gate } => {
+                if n_voices == 0 {
+                    return Err(invalid_data("n_voices must be a positive integer"));
+                }
+                let mut oscillator = UnisonOscillator::try_from_attrs(name, n_voices, detune_fraction).map_err(io::Error::other)?;
+                oscillator.set_gate(gate);
+                Box::new(oscillator)
+            }
+            Self::Oscillator { name, frequency, frequency_ratio, gate, waveform } => {
+                Box::new(Oscillator::from_attrs(frequency_ratio, frequency, gate, waveform, name))
+            }
+            Self::LFO { name, frequency, depth, gate, waveform } => {
+                Box::new(LFO::from_attrs(name, frequency, depth, gate, waveform))
+            }
+            Self::ADSREnvelope {
+                name,
+                attack_time,
+                decay_time,
+                decay_level,
+                sustain_time,
+                sustain_level,
+                release_time,
+            } => Box::new(ADSREnvelope::from_attrs(
+                name,
+                attack_time,
+                decay_time,
+                decay_level,
+                sustain_time,
+                sustain_level,
+                release_time,
+            )),
+            Self::Chorus { name, frequency, depth, mix } => {
+                let mut chorus = Chorus::new(name);
+                chorus.set_frequency(frequency);
+                chorus.set_depth(depth);
+                chorus.set_mix(mix);
+                Box::new(chorus)
+            }
+            Self::LowPassFilter { name, cutoff, depth } => {
+                Box::new(LowPassFilter::from_attrs(name, cutoff, depth))
+            }
+            Self::BiquadFilter { name, cutoff, resonance, depth } => {
+                Box::new(BiquadFilter::from_attrs(name, cutoff, resonance, depth))
+            }
+            Self::VCA { name, gain } => Box::new(VCA::from_attrs(gain, name)),
+        };
+        Ok(module)
+    }
+
+    /// Parses a standalone TOML module section containing its `kind` and settings.
+    pub fn from_toml(section: &str) -> io::Result<Self> {
+        let table = section
+            .parse::<Table>()
+            .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
+        Self::from_toml_table(&table)
+    }
+
+    /// Decodes one module table. An omitted unison oscillator gate defaults to closed.
+    pub fn from_toml_table(table: &Table) -> io::Result<Self> {
+        let kind = text(table, "kind")?;
+        let name = text(table, "name")?.to_owned();
+
+        Ok(match kind {
+            "unison_oscillator" => Self::UnisonOscillator {
+                name,
+                n_voices: positive_usize(table, "n_voices")?,
+                detune_fraction: number(table, "detune_fraction")?,
+                gate: if table.contains_key("gate") { gate(table)? } else { false },
+            },
+            "oscillator" => Self::Oscillator {
+                name,
+                frequency: number(table, "frequency")?,
+                frequency_ratio: number(table, "frequency_ratio")?,
+                gate: gate(table)?,
+                waveform: waveform(table)?,
+            },
+            "lfo" => Self::LFO {
+                name,
+                frequency: number(table, "frequency")?,
+                depth: number(table, "depth")?,
+                gate: gate(table)?,
+                waveform: waveform(table)?,
+            },
+            "adsr_envelope" => Self::ADSREnvelope {
+                name,
+                attack_time: number(table, "attack_time")?,
+                decay_time: number(table, "decay_time")?,
+                decay_level: number(table, "decay_level")?,
+                sustain_time: number(table, "sustain_time")?,
+                sustain_level: number(table, "sustain_level")?,
+                release_time: number(table, "release_time")?,
+            },
+            "chorus" => Self::Chorus {
+                name,
+                frequency: number(table, "frequency")?,
+                depth: number(table, "depth")?,
+                mix: number(table, "mix")?,
+            },
+            "low_pass_filter" => Self::LowPassFilter {
+                name,
+                cutoff: number(table, "cutoff")?,
+                depth: number(table, "depth")?,
+            },
+            "biquad_filter" => Self::BiquadFilter {
+                name,
+                cutoff: number(table, "cutoff")?,
+                resonance: number(table, "resonance")?,
+                depth: number(table, "depth")?,
+            },
+            "vca" => Self::VCA {
+                name,
+                gain: number(table, "gain")?,
+            },
+            _ => return Err(invalid_data(format!("unknown module kind {kind:?}"))),
+        })
+    }
+}
+
+/// Loads the `[[modules]]` entries of a TOML file in file order.
+pub fn load_modules(path: &Path) -> io::Result<Vec<ModuleConfig>> {
+    let patch = fs::read_to_string(path)?
+        .parse::<Table>()
+        .map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
+    modules_from_toml_table(&patch)
+}
+
+/// Decodes the `[[modules]]` entries of an already parsed TOML document.
+pub fn modules_from_toml_table(patch: &Table) -> io::Result<Vec<ModuleConfig>> {
+
+    let sections = patch
+        .get("modules")
+        .and_then(Value::as_array)
+        .ok_or_else(|| invalid_data("expected a modules array"))?;
+
+    sections.iter().enumerate().map(|(index, section)| {
+            let table = section
+                .as_table()
+                .ok_or_else(|| invalid_data(format!("modules[{index}] must be a table")))?;
+            ModuleConfig::from_toml_table(table)
+                .map_err(|error| invalid_data(format!("modules[{index}]: {error}")))
+        })
+        .collect()
+}
+
+// --- helper functions for reading module parameters from TOML tables ---
+fn text<'a>(table: &'a Table, key: &str) -> io::Result<&'a str> {
+    table.get(key).and_then(Value::as_str)
+        .ok_or_else(|| invalid_data(format!("{key} must be a string")))
+}
+
+fn number(table: &Table, key: &str) -> io::Result<f64> {
+    let value = table.get(key).and_then(|value| {
+        value.as_float().or_else(|| value.as_integer().map(|n| n as f64))
+    });
+    value.filter(|value| value.is_finite())
+        .ok_or_else(|| invalid_data(format!("{key} must be a finite number")))
+}
+
+fn positive_usize(table: &Table, key: &str) -> io::Result<usize> {
+    let value = table.get(key).and_then(Value::as_integer).filter(|&value| value > 0);
+    value.and_then(|value| usize::try_from(value).ok())
+        .ok_or_else(|| invalid_data(format!("{key} must be a positive integer")))
+}
+
+fn gate(table: &Table) -> io::Result<bool> {
+    table.get("gate").and_then(Value::as_bool)
+        .ok_or_else(|| invalid_data("gate must be a boolean"))
+}
+
+fn waveform(table: &Table) -> io::Result<SoundWave> {
+    text(table, "waveform")?.parse()
+        .map_err(|expected| invalid_data(format!("waveform must be {expected}")))
+}
+
+fn invalid_data(message: impl Into<String>) -> io::Error {
+    io::Error::new(io::ErrorKind::InvalidData, message.into())
+}
