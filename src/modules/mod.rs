@@ -30,6 +30,10 @@ mod chorus;
 pub use chorus::*;
 
 #[doc(hidden)]
+mod freeverb;
+pub use freeverb::Freeverb;
+
+#[doc(hidden)]
 mod vca;
 pub use vca::*;
 

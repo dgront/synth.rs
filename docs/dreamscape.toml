@@ -68,21 +68,22 @@ output = 3
 inputs = { audio_in = 2, frequency = 1 }
 
 [[connections]]
-module = "Chorus"
+module = "VCA"
 output = 4
-inputs = { audio_in = 3 }
+inputs = { audio_in = 3, gain = 1 }
 
 [[connections]]
-module = "VCA"
+module = "Chorus"
 output = 5
-inputs = { audio_in = 4, gain = 1 }
+inputs = { audio_in = 4 }
+
 
 [keyboard]
 frequency_targets = ["Wave1"]
 gate_targets = ["Env1"]
 
 [sequencer]
-bpm = 50.0
+bpm = 30.0
 frequency_targets = ["Wave1"]
 gate_targets = ["Env1"]
 

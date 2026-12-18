@@ -86,8 +86,11 @@ pub(crate) fn validate_patch(module_configs: &[ModuleConfig], pipeline: &[Pipeli
         })?;
         if matches!(
             module,
-            ModuleConfig::Chorus { .. } | ModuleConfig::LowPassFilter { .. }
-                | ModuleConfig::BiquadFilter { .. } | ModuleConfig::VCA { .. }
+            ModuleConfig::Chorus { .. }
+                | ModuleConfig::Freeverb { .. }
+                | ModuleConfig::LowPassFilter { .. }
+                | ModuleConfig::BiquadFilter { .. }
+                | ModuleConfig::VCA { .. }
         ) && !step.inputs.contains_key(&Input::AudioIn) {
             return Err(invalid_config(format!("module {name:?} requires AudioIn")));
         }

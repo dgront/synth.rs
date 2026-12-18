@@ -21,6 +21,8 @@ pub enum Parameter {
     Gain(f64),
     Resonance(f64),
     Mix(f64),
+    RoomSize(f64),
+    Damping(f64),
 }
 
 impl Parameter {
@@ -65,6 +67,8 @@ impl Parameter {
             "gain" => Self::Gain(number()?),
             "resonance" => Self::Resonance(number()?),
             "mix" => Self::Mix(number()?),
+            "room_size" => Self::RoomSize(number()?),
+            "damping" => Self::Damping(number()?),
             _ => return Err(ParameterParseError::UnknownParameter { name: name.into() }),
         })
     }

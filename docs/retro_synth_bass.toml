@@ -47,18 +47,19 @@ module = "VCA"
 output = 3
 inputs = { audio_in = 2, gain = 1 }
 
+
 [sequencer]
-bpm = 120.0
+bpm = 112.0
 frequency_targets = ["Wave1"]
 gate_targets = ["Env1"]
 
 steps = [
-    { frequency = 110.00, gate = 0.65 },
+    { frequency = 110.00, gate = 0.60 },
     { frequency = 110.00, gate = 0.40 },
-    { frequency = 220.00, gate = 0.65 },
+    { frequency = 220.00, gate = 0.60 },
     { frequency =   0.00, gate = 0.00 },
-    { frequency = 110.00, gate = 0.65 },
-    { frequency = 164.81, gate = 0.50 },
+    { frequency = 110.00, gate = 0.60 },
+    { frequency = 164.81, gate = 0.60 },
     { frequency = 110.00, gate = 0.40 },
-    { frequency = 196.00, gate = 0.55 },
+    { frequency = 196.00, gate = 0.60 },
 ]

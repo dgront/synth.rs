@@ -2,7 +2,10 @@ use std::{fs, io, path::Path};
 
 use toml::{Table, Value};
 
-use super::{ADSREnvelope, BiquadFilter, Chorus, LFO, LowPassFilter, Module, Oscillator, UnisonOscillator, VCA};
+use super::{
+    ADSREnvelope, BiquadFilter, Chorus, Freeverb, LFO, LowPassFilter, Module, Oscillator,
+    UnisonOscillator, VCA,
+};
 use crate::sound::SoundWave;
 
 /// Initial settings for a synthesizer module.
@@ -45,6 +48,12 @@ pub enum ModuleConfig {
         depth: f64,
         mix: f64,
     },
+    Freeverb {
+        name: String,
+        room_size: f64,
+        damping: f64,
+        mix: f64,
+    },
     LowPassFilter {
         name: String,
         cutoff: f64,
@@ -71,6 +80,7 @@ impl ModuleConfig {
             | Self::LFO { name, .. }
             | Self::ADSREnvelope { name, .. }
             | Self::Chorus { name, .. }
+            | Self::Freeverb { name, .. }
             | Self::LowPassFilter { name, .. }
             | Self::BiquadFilter { name, .. }
             | Self::VCA { name, .. } => name,
@@ -117,6 +127,9 @@ impl ModuleConfig {
                 chorus.set_depth(depth);
                 chorus.set_mix(mix);
                 Box::new(chorus)
+            }
+            Self::Freeverb { name, room_size, damping, mix } => {
+                Box::new(Freeverb::from_attrs(name, room_size, damping, mix))
             }
             Self::LowPassFilter { name, cutoff, depth } => {
                 Box::new(LowPassFilter::from_attrs(name, cutoff, depth))
@@ -176,6 +189,12 @@ impl ModuleConfig {
                 name,
                 frequency: number(table, "frequency")?,
                 depth: number(table, "depth")?,
+                mix: number(table, "mix")?,
+            },
+            "freeverb" => Self::Freeverb {
+                name,
+                room_size: number(table, "room_size")?,
+                damping: number(table, "damping")?,
                 mix: number(table, "mix")?,
             },
             "low_pass_filter" => Self::LowPassFilter {

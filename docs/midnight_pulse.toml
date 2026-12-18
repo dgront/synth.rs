@@ -1,0 +1,109 @@
+# Midnight Pulse
+# Atmospheric retro synth arpeggio
+# A minor, 112 BPM
+
+[[modules]]
+kind = "unison_oscillator"
+name = "Wave1"
+n_voices = 5
+detune_fraction = 0.2
+waveform = "sawtooth"
+gate = true
+
+[[modules]]
+kind = "adsr_envelope"
+name = "Env1"
+attack_time = 0.008
+decay_time = 0.08
+decay_level = 0.35
+sustain_time = 1.0
+sustain_level = 0.25
+release_time = 0.045
+
+[[modules]]
+kind = "biquad_filter"
+name = "Filter1"
+cutoff = 850.0
+resonance = 2.5
+depth = 3.0
+
+[[modules]]
+kind = "vca"
+name = "VCA"
+gain = 0.65
+
+[[modules]]
+kind = "chorus"
+name = "Chorus"
+frequency = 0.35
+depth = 0.3
+mix = 0.1
+
+[[modules]]
+kind = "freeverb"
+name = "Reverb"
+room_size = 0.8
+damping = 0.35
+mix = 0.4
+
+# Signal processing graph
+
+[[connections]]
+module = "Wave1"
+output = 0
+
+[[connections]]
+module = "Env1"
+output = 1
+
+[[connections]]
+module = "Filter1"
+output = 2
+inputs = { audio_in = 0, frequency = 1 }
+
+[[connections]]
+module = "VCA"
+output = 3
+inputs = { audio_in = 2, gain = 1 }
+
+[[connections]]
+module = "Chorus"
+output = 4
+inputs = { audio_in = 3 }
+
+[[connections]]
+module = "Reverb"
+output = 5
+inputs = { audio_in = 4 }
+
+[keyboard]
+frequency_targets = ["Wave1"]
+gate_targets = ["Env1"]
+
+[sequencer]
+bpm = 56.0
+frequency_targets = ["Wave1"]
+gate_targets = ["Env1"]
+
+steps = [
+    { frequency = 110.00, gate = 0.45 }, # A2
+    { frequency = 220.00, gate = 0.30 }, # A3
+    { frequency = 329.63, gate = 0.40 }, # E4
+    { frequency =   0.00, gate = 0.00 }, # Rest
+
+    { frequency = 110.00, gate = 0.45 }, # A2
+    { frequency = 261.63, gate = 0.35 }, # C4
+    { frequency = 392.00, gate = 0.40 }, # G4
+    { frequency =   0.00, gate = 0.00 }, # Rest
+
+    { frequency = 110.00, gate = 0.45 }, # A2
+    { frequency = 220.00, gate = 0.30 }, # A3
+    { frequency = 440.00, gate = 0.50 }, # A4
+    { frequency = 329.63, gate = 0.30 }, # E4
+
+    { frequency =   0.00, gate = 0.00 }, # Rest
+    { frequency = 392.00, gate = 0.35 }, # G4
+    { frequency = 261.63, gate = 0.40 }, # C4
+    { frequency =   0.00, gate = 0.00 }, # Rest
+]
+
