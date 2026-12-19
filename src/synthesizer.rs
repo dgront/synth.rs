@@ -9,7 +9,7 @@ use toml::{Table, Value};
 
 use crate::devices::{AudioResult, Device};
 use crate::keyboard::{Keyboard, KeyboardConfig};
-use crate::modules::{modules_from_toml_table, Input, Module, ModuleConfig, RtMessage};
+use crate::modules::{modules_from_toml_table, Input, Module, ModuleConfig, Parameter, RtMessage};
 use crate::sequencer::{Sequencer, SequencerConfig};
 use crate::settings::{BUFFER_FRAMES, CHANNELS};
 
@@ -63,8 +63,25 @@ fn read_optional_section<T>(patch: &Table, name: &str, decode: impl FnOnce(&Tabl
     decode(table).map(Some).map_err(|error| invalid_config(format!("{name}: {error}")))
 }
 
+pub(crate) fn read_sequencers(patch: &Table) -> io::Result<Vec<SequencerConfig>> {
+    let Some(value) = patch.get("sequencers") else {
+        let single = read_optional_section(patch, "sequencer", SequencerConfig::from_toml_table)?;
+        return Ok(single.into_iter().collect());
+    };
+    if patch.contains_key("sequencer") {
+        return Err(invalid_config("use either [sequencer] or [[sequencers]]"));
+    }
+    let entries = value.as_array().ok_or_else(|| invalid_config("sequencers must be an array"))?;
+    entries.iter().enumerate().map(|(index, entry)| {
+        let table = entry.as_table()
+            .ok_or_else(|| invalid_config(format!("sequencers[{index}] must be a table")))?;
+        SequencerConfig::from_toml_table(table)
+            .map_err(|error| invalid_config(format!("sequencers[{index}]: {error}")))
+    }).collect()
+}
+
 pub(crate) fn validate_patch(module_configs: &[ModuleConfig], pipeline: &[PipelineStep],
-        keyboard: Option<&KeyboardConfig>, sequencer: Option<&SequencerConfig>) -> io::Result<HashMap<usize, usize>> {
+        keyboard: Option<&KeyboardConfig>, sequencers: &[SequencerConfig]) -> io::Result<HashMap<usize, usize>> {
 
     if pipeline.is_empty() {
         return Err(invalid_config("the synth requires at least one pipeline step"));
@@ -108,15 +125,7 @@ pub(crate) fn validate_patch(module_configs: &[ModuleConfig], pipeline: &[Pipeli
         outputs.insert(step.output);
     }
 
-    let controllers = [
-        keyboard.map(|config| {
-            ("keyboard", &config.frequency_targets, &config.gate_targets)
-        }),
-        sequencer.map(|config| {
-            ("sequencer", &config.frequency_targets, &config.gate_targets)
-        }),
-    ];
-    for (controller, frequency_targets, gate_targets) in controllers.into_iter().flatten() {
+    let validate_targets = |controller: &str, frequency_targets: &[String], gate_targets: &[String]| {
         for target in frequency_targets.iter().chain(gate_targets) {
             if !modules.contains_key(target.as_str()) {
                 return Err(invalid_config(format!(
@@ -124,6 +133,14 @@ pub(crate) fn validate_patch(module_configs: &[ModuleConfig], pipeline: &[Pipeli
                 )));
             }
         }
+        Ok(())
+    };
+    if let Some(keyboard) = keyboard {
+        validate_targets("keyboard", &keyboard.frequency_targets, &keyboard.gate_targets)?;
+    }
+    for (index, sequencer) in sequencers.iter().enumerate() {
+        let label = format!("sequencers[{index}]");
+        validate_targets(label.as_str(), &sequencer.frequency_targets, &sequencer.gate_targets)?;
     }
     // Keep the relative order of buffer IDs and allocate one buffer for each output ID.
     Ok(outputs.into_iter().enumerate().map(|(index, id)| (id, index)).collect())
@@ -131,6 +148,16 @@ pub(crate) fn validate_patch(module_configs: &[ModuleConfig], pipeline: &[Pipeli
 
 fn invalid_config(message: impl Into<String>) -> io::Error {
     io::Error::new(io::ErrorKind::InvalidData, message.into())
+}
+
+pub(crate) fn advance_sequencers(sequencers: &mut [Sequencer], frame: u64, mut emit: impl FnMut(&str, Parameter)) {
+    // Dispatch by frame across tracks. Equal frames follow patch order.
+    while let Some((index, next))
+        = sequencers.iter().map(Sequencer::next_event_frame)
+            .enumerate().min_by_key(|&(_, next)| next) {
+                if next > frame || next == u64::MAX { break; }
+                sequencers[index].advance_to(next, &mut emit);
+            }
 }
 
 
@@ -142,7 +169,8 @@ pub struct Synthesizer {
     buffers: Vec<[f32; BUFFER_FRAMES]>,
     pipeline: Vec<PipelineStep>,
     keyboard: Option<Keyboard>,
-    sequencer: Option<Sequencer>,
+    sequencers: Vec<Sequencer>,
+    frame: u64,
 }
 
 impl Synthesizer {
@@ -156,8 +184,8 @@ impl Synthesizer {
         let configs = modules_from_toml_table(&patch)?;
         let pipeline = read_connections(&patch)?;
         let keyboard = read_optional_section(&patch, "keyboard", KeyboardConfig::from_toml_table)?;
-        let sequencer = read_optional_section(&patch, "sequencer", SequencerConfig::from_toml_table)?;
-        let buffers = validate_patch(&configs, &pipeline, keyboard.as_ref(), sequencer.as_ref())?;
+        let sequencers = read_sequencers(&patch)?;
+        let buffers = validate_patch(&configs, &pipeline, keyboard.as_ref(), &sequencers)?;
         let modules = configs.into_iter().map(ModuleConfig::build).collect::<io::Result<Vec<_>>>()?;
 
         let mut synth = Self::new(Device::new()?);
@@ -172,7 +200,8 @@ impl Synthesizer {
             synth.add_connection(&step.module_id, step.inputs, buffers[&step.output]);
         }
         synth.keyboard = keyboard.map(|config| config.build(synth.sender()));
-        synth.sequencer = sequencer.map(|config| config.build(synth.sender())).transpose()?;
+        synth.sequencers = sequencers.into_iter().map(|config| config.build(synth.sender()))
+            .collect::<io::Result<Vec<_>>>()?;
         Ok(synth)
     }
 
@@ -180,7 +209,7 @@ impl Synthesizer {
         let (tx, rx) = sync_channel(1024);
         let modules: HashMap<String, Box<dyn Module>> = HashMap::new();
         Self { tx, rx, modules, device, buffers: Vec::new(), pipeline: Vec::new(),
-            keyboard: None, sequencer: None }
+            keyboard: None, sequencers: Vec::new(), frame: 0 }
     }
 
     pub fn add_module(&mut self, module: Box<dyn Module>) {
@@ -219,16 +248,18 @@ impl Synthesizer {
         if let Some(mut keyboard) = self.keyboard.take() {
             std::thread::spawn(move || keyboard.run());
         }
-        if let Some(sequencer) = self.sequencer.take() {
-            std::thread::spawn(move || sequencer.run());
-        }
-
         let mut buffer = [0.0f32; BUFFER_FRAMES * CHANNELS];
 
         loop {
             while let Ok(message) = self.rx.try_recv() {
                 self.handle_message(message);
             }
+            let modules = &mut self.modules;
+            advance_sequencers(&mut self.sequencers, self.frame, |target, value| {
+                if let Some(module) = modules.get_mut(target) {
+                    module.set_parameter(value);
+                }
+            });
 
             // Execute the synthesis pipeline.
             for step in &self.pipeline {
@@ -268,6 +299,7 @@ impl Synthesizer {
                 }
             }
 
+            self.frame += BUFFER_FRAMES as u64;
             self.device.write(&buffer)?;
             // self.debug("debug.tsv").unwrap();
         }

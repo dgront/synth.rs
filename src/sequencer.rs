@@ -7,6 +7,7 @@ use toml::{Table, Value};
 
 use crate::io_utils::{read_note, read_targets};
 use crate::modules::{Parameter, RtMessage};
+use crate::settings::SAMPLING_RATE;
 
 /// Represents a single step in a music [`Sequencer`]
 #[derive(Debug, Clone, Copy)]
@@ -22,11 +23,11 @@ pub struct Step {
 
 const DEFAULT_BEATS_PER_BAR: u32 = 4;
 
-/// Returns the duration of a single `Sequencer` step in seconds.
+/// Returns the number of audio frames in a bar at the given tempo and time signature.
 ///
-/// This is computed based on the tempo in beats per minute, the number of beats per bar, and the number of steps in the sequence.
-fn seconds_per_step(bpm: f64, beats_per_bar: u32, steps: usize) -> f64 {
-    60.0 / bpm * f64::from(beats_per_bar) / steps as f64
+/// Uses the global [`SAMPLING_RATE`] constant to convert from seconds to frames.
+fn frames_per_bar(bpm: f64, beats_per_bar: u32) -> f64 {
+    60.0 * SAMPLING_RATE / bpm * f64::from(beats_per_bar)
 }
 
 fn read_number(table: &Table, key: &str) -> Option<f64> {
@@ -48,6 +49,44 @@ pub struct Sequencer {
     steps: Vec<Step>,
     bpm: f64,
     beats_per_bar: u32,
+    playhead: Playhead,
+}
+
+/// Tracks a sequencer's position and gate state during playback.
+///
+/// Frame indices are counted from the start of playback, across all bars.
+#[derive(Clone, Copy, Default)]
+struct Playhead {
+    /// The index of the step the sequencer is currently on.
+    ///
+    /// E.g. with 4 steps per bar when the counter is 25 we have 7th bar step index 1 (the second step of bar 7).
+    step: u64,
+    /// The absolute index of a frame (sample) the event is scheduled to occur at.
+    ///
+    /// Since events are executed after each block of samples, this event will take place
+    /// at the first sample of the next block; this happens every
+    /// [`BUFFER_FRAMES`](crate::settings::BUFFER_FRAMES) frames.
+    step_frame_index: u64,
+    /// Fraction of the step's duration that the gate is scheduled to remain open.
+    ///
+    /// E.g. with `gate = 0.5`, the gate is scheduled to close halfway through the step.
+    /// A full-length gate leaves this as `None`.
+    gate_close_frame: Option<u64>,
+    /// Whether the sequencer's gate is currently open.
+    ///
+    /// A sounding step updates the pitch while an open gate stays open. A rest closes an open gate.
+    gate_open: bool,
+}
+
+impl Playhead {
+
+    /// Returns the scheduled sample index of the next event.
+    ///
+    /// That’s the pending gate-off if there is one, otherwise the start of the next sequencer step.
+    /// The synth applies it at the first audio block boundary at or after that index
+    fn next_event_sample(&self) -> u64 {
+        self.gate_close_frame.unwrap_or(self.step_frame_index)
+    }
 }
 
 impl Sequencer {
@@ -59,6 +98,7 @@ impl Sequencer {
             steps: vec![Step { frequency: 0.0, gate: 0.0}; 8],
             bpm: 120.0,
             beats_per_bar: DEFAULT_BEATS_PER_BAR,
+            playhead: Playhead::default(),
         }
     }
 
@@ -93,67 +133,83 @@ impl Sequencer {
             .map(|(frequency, gate)| Step { frequency, gate: gate.clamp(0.0, 1.0)}).collect();
     }
 
-    fn send_frequency(&self, frequency: f64) {
-        for module in &self.frequency_ports {
-            let _ = self.tx.send(RtMessage::new(module.clone(), Parameter::Frequency(frequency)));
-        }
+    /// Returns the absolute index of the sample when the next event is scheduled to occur.
+    pub fn next_event_frame(&self) -> u64 {
+        self.playhead.next_event_sample()
     }
 
-    fn send_gate(&self, state: bool) {
-        for module in &self.gate_ports {
-            let _ = self.tx.send(RtMessage::new(module.clone(), Parameter::Gate(state)));
-        }
+    /// Emits all events due through `frame` on a shared audio timeline.
+    ///
+    pub fn advance_to(&mut self, frame: u64, emit: impl FnMut(&str, Parameter)) {
+        let mut playhead = self.playhead;
+        self.advance(&mut playhead, frame, emit);
+        self.playhead = playhead;
     }
 
-    pub fn run(&self) {
-        let step_duration = Duration::from_secs_f64(seconds_per_step(
-            self.bpm,
-            self.beats_per_bar,
-            self.steps.len(),
-        ));
+    fn advance(&self, playhead: &mut Playhead, frame: u64, mut emit: impl FnMut(&str, Parameter)) {
 
-        let mut gate_open = false;
-        let mut next_step = Instant::now();
-
+        let bar_frames = frames_per_bar(self.bpm, self.beats_per_bar);
+        let steps = self.steps.len() as f64;
+        let step_frames = bar_frames / steps;
+        assert!((1.0..u64::MAX as f64).contains(&step_frames), "unsupported sequencer step duration");
+        // Round absolute bar positions so tracks with different step counts share downbeats.
+        let frame_at_step = |step: f64| (step / steps * bar_frames).round() as u64;
         loop {
-            for step in &self.steps {
-                let gate_duration = step_duration.mul_f64(step.gate);
-
-                if step.gate > 0.0 {
-                    // Update pitch even when the gate is already open.
-                    self.send_frequency(step.frequency);
-
-                    if !gate_open {
-                        self.send_gate(true);
-                        gate_open = true;
-                    }
-                } else if gate_open {
-                    // Rest: close the gate.
-                    self.send_gate(false);
-                    gate_open = false;
+            let next = playhead.next_event_sample();
+            if next > frame || next == u64::MAX {
+                break;
+            }
+            if playhead.gate_close_frame.take().is_some() {
+                for target in &self.gate_ports {
+                    emit(target, Parameter::Gate(false));
                 }
+                playhead.gate_open = false;
+                continue;
+            }
 
-                // Wait until the gate should close.
-                next_step += gate_duration;
-                let now = Instant::now();
-
-                if next_step > now {
-                    thread::sleep(next_step - now);
-                }
-
-                if step.gate < 1.0 && gate_open {
-                    self.send_gate(false);
-                    gate_open = false;
-                }
-
-                // Wait until the next step.
-                next_step += step_duration - gate_duration;
-                let now = Instant::now();
-
-                if next_step > now {
-                    thread::sleep(next_step - now);
+            let step = self.steps[(playhead.step % self.steps.len() as u64) as usize];
+            let gate_open = step.gate > 0.0;
+            if gate_open {
+                for target in &self.frequency_ports {
+                    emit(target, Parameter::Frequency(step.frequency));
                 }
             }
+            if gate_open != playhead.gate_open {
+                for target in &self.gate_ports {
+                    emit(target, Parameter::Gate(gate_open));
+                }
+                playhead.gate_open = gate_open;
+            }
+
+            if gate_open && step.gate < 1.0 {
+                playhead.gate_close_frame = Some(frame_at_step(playhead.step as f64 + step.gate));
+            }
+            playhead.step += 1;
+            playhead.step_frame_index = frame_at_step(playhead.step as f64);
+        }
+    }
+
+    /// Runs a standalone sequencer using the system clock.
+    pub fn run(&self) {
+        let start = Instant::now();
+        let mut playhead = Playhead::default();
+        loop {
+            let frame = playhead.next_event_sample();
+            if frame == u64::MAX {
+                return;
+            }
+            let offset = Duration::from_secs_f64(frame as f64 / SAMPLING_RATE);
+            let Some(deadline) = start.checked_add(offset) else {
+                return;
+            };
+            if let Some(wait) = deadline.checked_duration_since(Instant::now()) {
+                thread::sleep(wait);
+            }
+            let mut disconnected = false;
+            self.advance(&mut playhead, frame, |target, value| {
+                disconnected |= self.tx.send(RtMessage::new(target, value)).is_err();
+            });
+            if disconnected { return; }
         }
     }
 }
@@ -161,6 +217,7 @@ impl Sequencer {
 #[derive(Debug)]
 pub struct SequencerConfig {
     pub bpm: f64,
+    pub beats_per_bar: u32,
     pub steps: Vec<Step>,
     pub frequency_targets: Vec<String>,
     pub gate_targets: Vec<String>,
@@ -186,16 +243,23 @@ impl SequencerConfig {
             gate_ports: self.gate_targets,
             steps: self.steps,
             bpm: self.bpm,
-            beats_per_bar: DEFAULT_BEATS_PER_BAR,
+            beats_per_bar: self.beats_per_bar,
+            playhead: Playhead::default(),
         })
     }
 
     /// Reads a sequencer table with a tempo and a nonempty sequence of steps.
-    /// Omitted target lists are empty.
+    /// Omitted target lists are empty and `beats_per_bar` defaults to four.
     pub fn from_toml_table(table: &Table) -> io::Result<Self> {
         let bpm = read_number(table, "bpm")
             .filter(|&bpm| bpm > 0.0)
             .ok_or_else(|| invalid_data("bpm must be a positive finite number"))?;
+        let beats_per_bar = match table.get("beats_per_bar") {
+            Some(value) => value.as_integer().and_then(|beats| u32::try_from(beats).ok())
+                .filter(|&beats| beats > 0)
+                .ok_or_else(|| invalid_data("beats_per_bar must be a positive integer"))?,
+            None => DEFAULT_BEATS_PER_BAR,
+        };
         let steps = table
             .get("steps")
             .and_then(Value::as_array)
@@ -226,6 +290,7 @@ impl SequencerConfig {
 
         let config = Self {
             bpm,
+            beats_per_bar,
             steps,
             frequency_targets: read_targets(table, "frequency_targets")?,
             gate_targets: read_targets(table, "gate_targets")?,
@@ -241,13 +306,13 @@ impl SequencerConfig {
         if self.steps.is_empty() {
             return Err(invalid_data("steps must be a nonempty array"));
         }
-        let seconds = seconds_per_step(self.bpm, DEFAULT_BEATS_PER_BAR, self.steps.len());
-        Duration::try_from_secs_f64(seconds)
-            .ok()
-            .filter(|duration| {
-                !duration.is_zero() && Instant::now().checked_add(*duration).is_some()
-            })
-            .ok_or_else(|| invalid_data("bpm and step count give an unsupported step duration"))?;
+        if self.beats_per_bar == 0 {
+            return Err(invalid_data("beats_per_bar must be a positive integer"));
+        }
+        let frames = frames_per_bar(self.bpm, self.beats_per_bar) / self.steps.len() as f64;
+        if !(1.0..u64::MAX as f64).contains(&frames) {
+            return Err(invalid_data("bpm, beats_per_bar, and step count give an unsupported step duration"));
+        }
         Ok(())
     }
 }

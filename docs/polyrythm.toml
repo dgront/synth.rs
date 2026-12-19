@@ -1,0 +1,113 @@
+# 3:4 polyrhythm at 108 BPM in A major.
+# The low voice plays three steps per beat and the high voice plays four.
+
+[[modules]]
+kind = "oscillator"
+name = "Low"
+frequency = 110.0
+frequency_ratio = 0.0
+gate = true
+waveform = "triangle"
+
+[[modules]]
+kind = "adsr_envelope"
+name = "LowEnv"
+attack_time = 0.005
+decay_time = 0.045
+decay_level = 0.55
+sustain_time = 0.15
+sustain_level = 0.4
+release_time = 0.035
+
+[[modules]]
+kind = "vca"
+name = "LowVCA"
+gain = 1.0
+
+[[modules]]
+kind = "oscillator"
+name = "High"
+frequency = 659.26
+frequency_ratio = 0.0
+gate = true
+waveform = "sine"
+
+[[modules]]
+kind = "adsr_envelope"
+name = "HighEnv"
+attack_time = 0.004
+decay_time = 0.025
+decay_level = 0.6
+sustain_time = 0.1
+sustain_level = 0.35
+release_time = 0.025
+
+[[modules]]
+kind = "vca"
+name = "HighVCA"
+gain = 1.0
+
+[[modules]]
+kind = "mixer"
+name = "Mix"
+gains = { audio_in_1 = 0.3, audio_in_2 = 0.58 }
+
+[[connections]]
+module = "Low"
+output = 0
+
+[[connections]]
+module = "LowEnv"
+output = 1
+
+[[connections]]
+module = "LowVCA"
+output = 2
+inputs = { audio_in = 0, gain = 1 }
+
+[[connections]]
+module = "High"
+output = 3
+
+[[connections]]
+module = "HighEnv"
+output = 4
+
+[[connections]]
+module = "HighVCA"
+output = 5
+inputs = { audio_in = 3, gain = 4 }
+
+[[connections]]
+module = "Mix"
+output = 6
+inputs = { audio_in_1 = 2, audio_in_2 = 5 }
+
+# Three steps in one beat.
+[[sequencers]]
+bpm = 108.0
+beats_per_bar = 1
+frequency_targets = ["Low"]
+gate_targets = ["LowEnv"]
+steps = [
+    { note = "A2", gate = 0.55 },
+    { note = "E3", gate = 0.35 },
+    { note = "A2", gate = 0.35 },
+]
+
+# Eight steps in two beats. The two loops restart together every two beats.
+[[sequencers]]
+bpm = 108.0
+beats_per_bar = 2
+frequency_targets = ["High"]
+gate_targets = ["HighEnv"]
+steps = [
+    { note = "E5",  gate = 0.65 },
+    { note = "A5",  gate = 0.25 },
+    { note = "G#5", gate = 0.25 },
+    { note = "C#5", gate = 0.25 },
+    { note = "E5",  gate = 0.65 },
+    { note = "A5",  gate = 0.25 },
+    { note = "G#5", gate = 0.25 },
+    { note = "D5",  gate = 0.25 },
+]
