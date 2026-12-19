@@ -14,6 +14,10 @@ use crate::sound::SoundWave;
 pub enum Parameter {
     Frequency(f64),
     FrequencyRatio(f64),
+    /// Unison detune spread on either side of the base pitch, in semitones.
+    Detune(f64),
+    /// Number of unison voices.
+    Voices(usize),
     Volume(f64),
     Waveform(SoundWave),
     Gate(bool),
@@ -63,6 +67,11 @@ impl Parameter {
         Ok(match name {
             "frequency" => Self::Frequency(number()?),
             "frequency_ratio" => Self::FrequencyRatio(number()?),
+            "detune" | "detune_fraction" => Self::Detune(number()?),
+            "voices" | "n_voices" => Self::Voices(
+                value.parse::<usize>().ok().filter(|&count| count > 0)
+                    .ok_or_else(|| invalid_value("a positive integer"))?,
+            ),
             "volume" => Self::Volume(number()?),
             "waveform" => Self::Waveform(value.parse().map_err(invalid_value)?),
             "gate" => Self::Gate(value.parse().map_err(|_| invalid_value("true or false"))?),

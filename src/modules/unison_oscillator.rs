@@ -1,8 +1,8 @@
 use std::collections::{HashMap, TryReserveError};
-use log::info;
+use log::{info, warn};
 use crate::Module;
 use crate::modules::{Input, Oscillator, Parameter};
-use crate::settings::BUFFER_FRAMES;
+use crate::settings::{BUFFER_FRAMES, DEFAULT_FREQUENCY};
 use crate::sound::SoundWave;
 
 /// Holds a bank of oscillators with shared pitch, gate, and waveform controls.
@@ -11,13 +11,18 @@ pub struct UnisonOscillator {
     oscillators: Vec<Oscillator>,
     scratch: [f32; BUFFER_FRAMES],
     bandlimited: bool,
+    base_frequency: f64,
+    detune: f64,
+    waveform: SoundWave,
+    gate: bool,
 }
 
 impl Module for UnisonOscillator {
-    /// Updates the base frequency, gate state, or waveform of every voice.
+    /// Updates the voices' shared settings, detune spread, or number.
     fn set_parameter(&mut self, value: Parameter) {
         match value {
             Parameter::Frequency(freq) => {
+                self.base_frequency = freq;
                 info!("Base frequency for {} set to {} Hz", self.name, freq);
                 for o in &mut self.oscillators {
                     o.set_frequency(freq);
@@ -27,10 +32,19 @@ impl Module for UnisonOscillator {
                 self.set_gate(state);
             },
             Parameter::Waveform(waveform) => {
+                self.waveform = waveform;
                 for o in &mut self.oscillators {
                     o.set_waveform(waveform);
                 }
             },
+            Parameter::Detune(detune) if detune.is_finite() => {
+                self.retune_voices(detune);
+            }
+            Parameter::Voices(count) if count > 0 => {
+                if let Err(error) = self.set_voice_count(count) {
+                    warn!("Could not set {} to {count} voices: {error}", self.name);
+                }
+            }
             _ => {}
         }
     }
@@ -63,38 +77,69 @@ impl UnisonOscillator {
         Self::from_attrs(name, 5, 0.5)
     }
 
-    /// Creates a bank of 440 Hz sine oscillators with closed gates and the given detune spread in semitones.
+    /// Creates a closed-gate sine bank with a 440 Hz base pitch and a detune spread in semitones.
     pub fn from_attrs(name: impl Into<String>, n_voices: usize, detune_fraction: f64) -> Self {
         Self::try_from_attrs(name, n_voices, detune_fraction, true)
             .expect("could not allocate oscillator voices")
     }
 
+    /// Sets the gate state for all voices.
     pub fn set_gate(&mut self, state: bool) {
+        self.gate = state;
         for o in &mut self.oscillators {
             o.set_gate(state);
         }
     }
 
-    pub(super) fn try_from_attrs(name: impl Into<String>, n_voices: usize, detune_fraction: f64, bandlimited: bool) -> Result<Self, TryReserveError> {
+    /// Sets the detune spread in semitones for all voices, keeping the base frequency constant.
+    pub fn retune_voices(&mut self, detune: f64) {
 
-        let mut oscillators = Vec::new();
-        oscillators.try_reserve_exact(n_voices)?;
-        let name_s: String = name.into();
-        for i in 0..n_voices {
-            let spread_factor = if n_voices > 1 {
-                (i as f64 / (n_voices - 1) as f64) * 2.0 - 1.0
+        self.detune = detune;
+        let last = self.oscillators.len().saturating_sub(1);
+        for (index, voice) in self.oscillators.iter_mut().enumerate() {
+            let spread = if last > 0 {
+                (index as f64 / last as f64) * 2.0 - 1.0
             } else {
                 0.0
             };
-            // Detune offset for this voice, scaled by the spread factor
-            let voice_detune_offset = spread_factor * detune_fraction;
-            let name = format!("{}-{}", &name_s, i);
-            let voice = Oscillator::from_attrs(
-                voice_detune_offset, 440.0, false, SoundWave::Sine, name, bandlimited,
-            );
-            oscillators.push(voice);
+            voice.set_detuned_frequency(self.base_frequency, spread * self.detune);
         }
+    }
 
-        Ok(Self { name: name_s, oscillators, scratch: [0.0; BUFFER_FRAMES], bandlimited })
+    /// Sets the number of voices in the unison oscillator, adding or removing oscillators as needed.
+    ///
+    /// All the voices will be detuned according to the current detune spread. Returns an error if memory allocation fails.
+    pub fn set_voice_count(&mut self, count: usize) -> Result<(), TryReserveError> {
+        let current = self.oscillators.len();
+        if count == current {
+            return Ok(());
+        }
+        self.oscillators.try_reserve_exact(count.saturating_sub(current))?;
+        self.oscillators.truncate(count);
+        for index in current..count {
+            let name = format!("{}-{index}", self.name);
+            let voice =
+                Oscillator::from_attrs(0.0, self.base_frequency, self.gate, self.waveform, name, self.bandlimited);
+            self.oscillators.push(voice);
+        }
+        self.retune_voices(self.detune);
+        Ok(())
+    }
+
+    pub(super) fn try_from_attrs(name: impl Into<String>, n_voices: usize, detune_fraction: f64,
+                                 bandlimited: bool) -> Result<Self, TryReserveError> {
+
+        let mut unison = Self {
+            name: name.into(),
+            oscillators: Vec::new(),
+            scratch: [0.0; BUFFER_FRAMES],
+            bandlimited,
+            base_frequency: DEFAULT_FREQUENCY,
+            detune: detune_fraction,
+            waveform: SoundWave::Sine,
+            gate: false,
+        };
+        unison.set_voice_count(n_voices)?;
+        Ok(unison)
     }
 }

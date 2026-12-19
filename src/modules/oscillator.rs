@@ -60,8 +60,13 @@ impl Oscillator {
 
     /// Sets the base frequency in hertz and applies the stored detune offset.
     pub fn set_frequency(&mut self, new_freq: f64) {
-        self.frequency = calculate_frequency(new_freq, 1.0, self.frequency_ratio);
+        self.set_detuned_frequency(new_freq, self.frequency_ratio);
         info!("Oscillator {} frequency set to {} Hz", self.name, self.frequency);
+    }
+
+    pub(super) fn set_detuned_frequency(&mut self, base_frequency: f64, detune: f64) {
+        self.frequency_ratio = detune;
+        self.frequency = calculate_frequency(base_frequency, 1.0, detune);
     }
 
     /// Selects the waveform used to generate audio samples.

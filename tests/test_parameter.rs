@@ -35,6 +35,18 @@ mod tests {
     }
 
     #[test]
+    fn parses_unison_detune_and_voice_count() {
+        for key in ["detune", "detune_fraction"] {
+            assert!(matches!(Parameter::parse_pair(key, "0.5"), Ok(Parameter::Detune(0.5))));
+        }
+        for key in ["voices", "n_voices"] {
+            assert!(matches!(Parameter::parse_pair(key, "3"), Ok(Parameter::Voices(3))));
+            assert!(Parameter::parse_pair(key, "0").is_err());
+            assert!(Parameter::parse_pair(key, "2.5").is_err());
+        }
+    }
+
+    #[test]
     fn parse_pair_distinguishes_unknown_names_from_invalid_values() {
         assert!(matches!(
             Parameter::parse_pair("amplitude", "1.5"),
