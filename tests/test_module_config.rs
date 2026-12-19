@@ -60,7 +60,7 @@ fn reads_modules_in_file_order() {
         configs.as_slice(),
         [
             ModuleConfig::UnisonOscillator {
-                name: wave, n_voices: 5, detune_fraction: 0.5, gate: false,
+                name: wave, n_voices: 5, detune_fraction: 0.5, gate: false, bandlimited: true,
             },
             ModuleConfig::VCA { name: amp, gain: 1.0 },
         ] if wave == "Wave1" && amp == "Amp"

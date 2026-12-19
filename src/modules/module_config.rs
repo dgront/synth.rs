@@ -18,6 +18,7 @@ pub enum ModuleConfig {
         /// Maximum detuning in semitones on either side of the base pitch.
         detune_fraction: f64,
         gate: bool,
+        bandlimited: bool,
     },
     Oscillator {
         name: String,
@@ -25,6 +26,7 @@ pub enum ModuleConfig {
         frequency_ratio: f64,
         gate: bool,
         waveform: SoundWave,
+        bandlimited: bool,
     },
     LFO {
         name: String,
@@ -95,16 +97,21 @@ impl ModuleConfig {
     /// Constructs the DSP module with the configured initial settings.
     pub fn build(self) -> io::Result<Box<dyn Module>> {
         let module: Box<dyn Module> = match self {
-            Self::UnisonOscillator { name, n_voices, detune_fraction, gate } => {
+            Self::UnisonOscillator { name, n_voices, detune_fraction, gate, bandlimited } => {
                 if n_voices == 0 {
                     return Err(invalid_data("n_voices must be a positive integer"));
                 }
-                let mut oscillator = UnisonOscillator::try_from_attrs(name, n_voices, detune_fraction).map_err(io::Error::other)?;
+                let mut oscillator = UnisonOscillator::try_from_attrs(
+                    name, n_voices, detune_fraction, bandlimited,
+                )
+                .map_err(io::Error::other)?;
                 oscillator.set_gate(gate);
                 Box::new(oscillator)
             }
-            Self::Oscillator { name, frequency, frequency_ratio, gate, waveform } => {
-                Box::new(Oscillator::from_attrs(frequency_ratio, frequency, gate, waveform, name))
+            Self::Oscillator { name, frequency, frequency_ratio, gate, waveform, bandlimited } => {
+                Box::new(Oscillator::from_attrs(
+                    frequency_ratio, frequency, gate, waveform, name, bandlimited,
+                ))
             }
             Self::LFO { name, frequency, depth, gate, waveform } => {
                 Box::new(LFO::from_attrs(name, frequency, depth, gate, waveform))
@@ -167,6 +174,7 @@ impl ModuleConfig {
                 n_voices: positive_usize(table, "n_voices")?,
                 detune_fraction: number(table, "detune_fraction")?,
                 gate: if table.contains_key("gate") { gate(table)? } else { false },
+                bandlimited: bandlimited(table)?,
             },
             "oscillator" => Self::Oscillator {
                 name,
@@ -174,6 +182,7 @@ impl ModuleConfig {
                 frequency_ratio: number(table, "frequency_ratio")?,
                 gate: gate(table)?,
                 waveform: waveform(table)?,
+                bandlimited: bandlimited(table)?,
             },
             "lfo" => Self::LFO {
                 name,
@@ -273,6 +282,13 @@ fn positive_usize(table: &Table, key: &str) -> io::Result<usize> {
 fn gate(table: &Table) -> io::Result<bool> {
     table.get("gate").and_then(Value::as_bool)
         .ok_or_else(|| invalid_data("gate must be a boolean"))
+}
+
+fn bandlimited(table: &Table) -> io::Result<bool> {
+    match table.get("bandlimited") {
+        Some(value) => value.as_bool().ok_or_else(|| invalid_data("bandlimited must be a boolean")),
+        None => Ok(true),
+    }
 }
 
 fn waveform(table: &Table) -> io::Result<SoundWave> {

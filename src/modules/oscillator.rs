@@ -7,6 +7,8 @@ use crate::sound::SoundWave;
 /// Generates a single audio waveform with optional pitch modulation.
 pub struct Oscillator {
     /// Detune offset in semitones applied when the base frequency is set.
+    ///
+    /// A value of -12 represents one octave down, 1 represents one semitone up, and 0.0833 represents one cent.
     frequency_ratio: f64,
     /// Base frequency in hertz, modified further by the stored detune offset.
     frequency: f64,
@@ -14,6 +16,7 @@ pub struct Oscillator {
     gate: bool,
     phase: f64,
     waveform: SoundWave,
+    bandlimited: bool,
     name: String,
 }
 
@@ -34,27 +37,25 @@ impl Module for Oscillator {
     
     /// Generates waveform samples with optional pitch modulation or outputs zeros when the gate is closed.
     fn sample(&mut self, inputs: &HashMap<Input, &[f32]>, output: &mut [f32]) {
+        self.sample_with_bandlimiting(inputs, output, self.bandlimited);
+    }
+}
+
+impl Oscillator {
+    pub(super) fn sample_with_bandlimiting(&mut self, inputs: &HashMap<Input, &[f32]>, output: &mut [f32], bandlimited: bool) {
         // ---------- Don't generate sound if the gate is closed
         if self.gate == false {
             output.fill(0.0);
             return;
         }
 
-        match inputs.get(&Input::Frequency) {
-            Some(freq_input) if !freq_input.is_empty() => {
-                self.waveform.sample_modulated(&mut self.phase, self.frequency, freq_input, output);
-            }
-            _ => {
-                self.waveform.sample(&mut self.phase, self.frequency, output);
-            }
-        }
+        let modulation = inputs.get(&Input::Frequency).copied().filter(|input| !input.is_empty());
+        self.waveform.render(&mut self.phase, self.frequency, modulation, output, bandlimited);
     }
-}
 
-impl Oscillator {
     /// Creates a 440 Hz sine oscillator with a closed gate and a stored one-semitone detune offset.
     pub fn new(name: impl Into<String>) -> Self {
-        Self { phase: 0.0, frequency_ratio: 1.0, frequency: 440.0, name: name.into(), gate: false, waveform: SoundWave::Sine}
+        Self::from_attrs(1.0, 440.0, false, SoundWave::Sine, name.into(), true)
     }
 
     /// Sets the base frequency in hertz and applies the stored detune offset.
@@ -88,8 +89,8 @@ impl Oscillator {
     }
 
     /// Creates an oscillator with the given frequency, detune offset, gate state, and waveform.
-    pub(super) fn from_attrs(frequency_ratio: f64, frequency: f64, gate: bool, waveform: SoundWave, name: String) -> Self {
+    pub(super) fn from_attrs(frequency_ratio: f64, frequency: f64, gate: bool, waveform: SoundWave, name: String, bandlimited: bool) -> Self {
 
-        Self { frequency_ratio, frequency, gate, phase: 0.0, waveform, name }
+        Self { frequency_ratio, frequency, gate, phase: 0.0, waveform, name, bandlimited }
     }
 }

@@ -30,6 +30,7 @@ n_voices = 3
 detune_fraction = 0.05
 waveform = "triangle"
 gate = true
+bandlimited = true
 
 # Rich harmonic texture
 [[modules]]
@@ -39,6 +40,7 @@ n_voices = 2
 detune_fraction = 0.12
 waveform = "sawtooth"
 gate = true
+bandlimited = true
 
 # Stable tonal foundation
 [[modules]]
@@ -48,6 +50,7 @@ frequency = 293.66
 frequency_ratio = -12.0
 waveform = "sine"
 gate = true
+
 
 # --- Mixer ---
 

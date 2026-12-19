@@ -10,6 +10,7 @@ pub struct UnisonOscillator {
     name: String,
     oscillators: Vec<Oscillator>,
     scratch: [f32; BUFFER_FRAMES],
+    bandlimited: bool,
 }
 
 impl Module for UnisonOscillator {
@@ -45,7 +46,7 @@ impl Module for UnisonOscillator {
 
         let scratch = &mut self.scratch[..output.len()];
         for oscillator in &mut self.oscillators {
-            oscillator.sample(inputs, scratch);
+            oscillator.sample_with_bandlimiting(inputs, scratch, self.bandlimited);
             for (mixed, &sample) in output.iter_mut().zip(scratch.iter()) {
                 *mixed += sample;
             }
@@ -64,7 +65,7 @@ impl UnisonOscillator {
 
     /// Creates a bank of 440 Hz sine oscillators with closed gates and the given detune spread in semitones.
     pub fn from_attrs(name: impl Into<String>, n_voices: usize, detune_fraction: f64) -> Self {
-        Self::try_from_attrs(name, n_voices, detune_fraction)
+        Self::try_from_attrs(name, n_voices, detune_fraction, true)
             .expect("could not allocate oscillator voices")
     }
 
@@ -74,7 +75,7 @@ impl UnisonOscillator {
         }
     }
 
-    pub(super) fn try_from_attrs(name: impl Into<String>, n_voices: usize, detune_fraction: f64) -> Result<Self, TryReserveError> {
+    pub(super) fn try_from_attrs(name: impl Into<String>, n_voices: usize, detune_fraction: f64, bandlimited: bool) -> Result<Self, TryReserveError> {
 
         let mut oscillators = Vec::new();
         oscillators.try_reserve_exact(n_voices)?;
@@ -88,9 +89,12 @@ impl UnisonOscillator {
             // Detune offset for this voice, scaled by the spread factor
             let voice_detune_offset = spread_factor * detune_fraction;
             let name = format!("{}-{}", &name_s, i);
-            oscillators.push(Oscillator::from_attrs(voice_detune_offset, 440.0, false, SoundWave::Sine, name));
+            let voice = Oscillator::from_attrs(
+                voice_detune_offset, 440.0, false, SoundWave::Sine, name, bandlimited,
+            );
+            oscillators.push(voice);
         }
 
-        Ok(Self { name: name_s, oscillators, scratch: [0.0; BUFFER_FRAMES] })
+        Ok(Self { name: name_s, oscillators, scratch: [0.0; BUFFER_FRAMES], bandlimited })
     }
 }
