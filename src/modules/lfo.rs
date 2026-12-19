@@ -43,6 +43,7 @@ impl Module for LFO {
             },
             Parameter::Waveform(waveform) => {
                 info!("LFO {} waveform set to {:?}", self.name, waveform);
+                self.waveform = waveform;
             },
             Parameter::Depth(depth) => {
                 self.depth = depth;
