@@ -23,7 +23,8 @@ release_time = 0.045
 [[modules]]
 kind = "biquad_filter"
 name = "Filter1"
-cutoff = 850.0
+# cutoff = 880.0 # This would work the same as the line below
+cutoff_note = "A5"
 resonance = 2.5
 depth = 3.0
 
@@ -86,24 +87,24 @@ frequency_targets = ["Wave1"]
 gate_targets = ["Env1"]
 
 steps = [
-    { frequency = 110.00, gate = 0.45 }, # A2
-    { frequency = 220.00, gate = 0.30 }, # A3
-    { frequency = 329.63, gate = 0.40 }, # E4
-    { frequency =   0.00, gate = 0.00 }, # Rest
+    { note = "A2", gate = 0.45 },
+    { note = "A3", gate = 0.30 },
+    { note = "E4", gate = 0.40 },
+    { frequency = 0.0, gate = 0.00 }, # Rest
 
-    { frequency = 110.00, gate = 0.45 }, # A2
-    { frequency = 261.63, gate = 0.35 }, # C4
-    { frequency = 392.00, gate = 0.40 }, # G4
-    { frequency =   0.00, gate = 0.00 }, # Rest
+    { note = "A2", gate = 0.45 },
+    { note = "C4", gate = 0.35 },
+    { note = "G4", gate = 0.40 },
+    { frequency = 0.0, gate = 0.00 }, # Rest
 
-    { frequency = 110.00, gate = 0.45 }, # A2
-    { frequency = 220.00, gate = 0.30 }, # A3
-    { frequency = 440.00, gate = 0.50 }, # A4
-    { frequency = 329.63, gate = 0.30 }, # E4
+    { note = "A2", gate = 0.45 },
+    { note = "A3", gate = 0.30 },
+    { note = "A4", gate = 0.50 },
+    { note = "E4", gate = 0.30 },
 
-    { frequency =   0.00, gate = 0.00 }, # Rest
-    { frequency = 392.00, gate = 0.35 }, # G4
-    { frequency = 261.63, gate = 0.40 }, # C4
-    { frequency =   0.00, gate = 0.00 }, # Rest
+    { frequency = 0.0, gate = 0.00 }, # Rest
+    { note = "G4", gate = 0.35 },
+    { note = "C4", gate = 0.40 },
+    { frequency = 0.0, gate = 0.00 }, # Rest
 ]
 

@@ -5,7 +5,7 @@ use std::time::{Duration, Instant};
 
 use toml::{Table, Value};
 
-use crate::io_utils::read_targets;
+use crate::io_utils::{read_note, read_targets};
 use crate::modules::{Parameter, RtMessage};
 
 /// Represents a single step in a music [`Sequencer`]
@@ -208,7 +208,9 @@ impl SequencerConfig {
                 let step = step
                     .as_table()
                     .ok_or_else(|| invalid_data(format!("steps[{index}] must be a table")))?;
-                let frequency = read_number(step, "frequency")
+                let note = read_note(step, "note", "frequency")
+                    .map_err(|error| invalid_data(format!("steps[{index}]: {error}")))?;
+                let frequency = note.or_else(|| read_number(step, "frequency"))
                     .filter(|&value| value >= 0.0)
                     .ok_or_else(|| {
                         invalid_data(format!(

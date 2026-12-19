@@ -39,6 +39,15 @@ impl Note {
     pub fn octave_frequency(self, octave: u16) -> f64 {
         self.frequency() * 2.0_f64.powi(octave as i32 - 4)
     }
+
+    /// Resolves a pitch such as A4 or Bb3 to hertz.
+    pub(crate) fn parse_frequency(pitch: &str) -> Option<f64> {
+        let pitch = pitch.trim();
+        let octave_start = pitch.find(|character: char| character.is_ascii_digit())?;
+        let (note, octave) = pitch.split_at(octave_start);
+        let frequency = note.parse::<Self>().ok()?.octave_frequency(octave.parse().ok()?);
+        frequency.is_finite().then_some(frequency)
+    }
 }
 
 

@@ -174,12 +174,12 @@ frequency_targets = ["Wave1", "Wave2", "Wave3"]
 gate_targets = ["Env1", "Env2"]
 
 steps = [
-    { frequency = 293.66, gate = 0.65 }, # D4
-    { frequency = 440.00, gate = 0.65 }, # A4
-    { frequency = 523.26, gate = 0.65 }, # C5
-    { frequency = 698.46, gate = 0.65 }, # F5
-    { frequency = 659.25, gate = 0.65 }, # E5
-    { frequency = 523.26, gate = 0.65 }, # C5
-    { frequency = 440.00, gate = 0.65 }, # A4
-    { frequency = 349.23, gate = 0.65 }, # F4
+    { note = "D4", gate = 0.65 },
+    { note = "A4", gate = 0.65 },
+    { note = "C5", gate = 0.65 },
+    { note = "F5", gate = 0.65 },
+    { note = "E5", gate = 0.65 },
+    { note = "C5", gate = 0.65 },
+    { note = "A4", gate = 0.65 },
+    { note = "F4", gate = 0.65 },
 ]

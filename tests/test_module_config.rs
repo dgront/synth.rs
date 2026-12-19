@@ -83,3 +83,19 @@ fn reports_module_index_and_invalid_field() {
     assert_eq!(error.kind(), io::ErrorKind::InvalidData);
     assert_eq!(error.to_string(), "modules[0]: n_voices must be a positive integer");
 }
+
+#[test]
+fn filter_cutoffs_accept_notes_and_numeric_frequencies() {
+    let low_pass = "kind = \"low_pass_filter\"\nname = \"Filter\"\ndepth = 1\n";
+    let biquad = "kind = \"biquad_filter\"\nname = \"Filter\"\ndepth = 1\nresonance = 1\n";
+    let config = ModuleConfig::from_toml(&format!("{low_pass}cutoff_note = \"A4\"")).unwrap();
+    assert!(matches!(config, ModuleConfig::LowPassFilter { cutoff: 440.0, .. }));
+    let config = ModuleConfig::from_toml(&format!("{biquad}cutoff_note = \"Bb3\"")).unwrap();
+    assert!(matches!(config, ModuleConfig::BiquadFilter { cutoff: 233.08, .. }));
+    let config = ModuleConfig::from_toml(&format!("{biquad}cutoff = 440")).unwrap();
+    assert!(matches!(config, ModuleConfig::BiquadFilter { cutoff: 440.0, .. }));
+
+    let source = format!("{low_pass}cutoff_note = \"A4\"\ncutoff = 440");
+    let error = ModuleConfig::from_toml(&source).unwrap_err();
+    assert_eq!(error.to_string(), "specify only one of cutoff_note and cutoff");
+}

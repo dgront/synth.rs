@@ -6,6 +6,7 @@ use super::{
     ADSREnvelope, BiquadFilter, Chorus, Freeverb, Input, LFO, LowPassFilter, Mixer, Module, Oscillator,
     UnisonOscillator, VCA,
 };
+use crate::io_utils::read_note;
 use crate::sound::SoundWave;
 
 /// Initial settings for a synthesizer module.
@@ -215,12 +216,12 @@ impl ModuleConfig {
             "mixer" => Self::Mixer { name, gains: mixer_gains(table)? },
             "low_pass_filter" => Self::LowPassFilter {
                 name,
-                cutoff: number(table, "cutoff")?,
+                cutoff: cutoff(table)?,
                 depth: number(table, "depth")?,
             },
             "biquad_filter" => Self::BiquadFilter {
                 name,
-                cutoff: number(table, "cutoff")?,
+                cutoff: cutoff(table)?,
                 resonance: number(table, "resonance")?,
                 depth: number(table, "depth")?,
             },
@@ -271,6 +272,10 @@ fn number(table: &Table, key: &str) -> io::Result<f64> {
     });
     value.filter(|value| value.is_finite())
         .ok_or_else(|| invalid_data(format!("{key} must be a finite number")))
+}
+
+fn cutoff(table: &Table) -> io::Result<f64> {
+    read_note(table, "cutoff_note", "cutoff")?.map_or_else(|| number(table, "cutoff"), Ok)
 }
 
 fn positive_usize(table: &Table, key: &str) -> io::Result<usize> {

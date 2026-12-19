@@ -54,12 +54,12 @@ frequency_targets = ["Wave1"]
 gate_targets = ["Env1"]
 
 steps = [
-    { frequency = 110.00, gate = 0.60 },
-    { frequency = 110.00, gate = 0.40 },
-    { frequency = 220.00, gate = 0.60 },
-    { frequency =   0.00, gate = 0.00 },
-    { frequency = 110.00, gate = 0.60 },
-    { frequency = 164.81, gate = 0.60 },
-    { frequency = 110.00, gate = 0.40 },
-    { frequency = 196.00, gate = 0.60 },
+    { note = "A2", gate = 0.60 },
+    { note = "A2", gate = 0.40 },
+    { note = "A3", gate = 0.60 },
+    { frequency = 0.0, gate = 0.00 }, # Rest
+    { note = "A2", gate = 0.60 },
+    { note = "E3", gate = 0.60 },
+    { note = "A2", gate = 0.40 },
+    { note = "G3", gate = 0.60 },
 ]
