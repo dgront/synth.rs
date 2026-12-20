@@ -54,13 +54,13 @@ fn adsr_holds_its_sustain_level_until_gate_off() {
 
 #[test]
 fn toml_accepts_classical_and_extended_envelope_kinds() {
-    let build_config = |kind, fields| {
+    let parse_config = |kind: &str, fields: &str| {
         ModuleConfig::from_toml(&format!("kind = \"{kind}\"\nname = \"Env\"\nattack_time = 0.01\n{fields}"))
-            .unwrap()
     };
-    let ad = build_config("ad_envelope", "decay_time = 0.1");
-    let ar = build_config("ar_envelope", "release_time = 0.2");
-    let adsr = build_config("adsr_envelope", "decay_time = 0.1\nsustain_level = 0.5\nrelease_time = 0.2");
+    let adsr_fields = "decay_time = 0.1\nsustain_level = 0.5\nrelease_time = 0.2";
+    let ad = parse_config("ad_envelope", "decay_time = 0.1").unwrap();
+    let ar = parse_config("ar_envelope", "release_time = 0.2").unwrap();
+    let adsr = parse_config("adsr_envelope", adsr_fields).unwrap();
     assert!(matches!(ad, ModuleConfig::ADEnvelope { .. }));
     assert!(matches!(ar, ModuleConfig::AREnvelope { .. }));
     assert!(matches!(adsr, ModuleConfig::ADSREnvelope { .. }));
@@ -68,10 +68,12 @@ fn toml_accepts_classical_and_extended_envelope_kinds() {
         assert_eq!(config.build().unwrap().name(), "Env");
     }
 
-    let extended_fields = "decay_time = 0.1\ndecay_level = 0.8\nsustain_time = 1.0\n\
-                          sustain_level = 0.5\nrelease_time = 0.2";
-    for kind in ["adsr_envelope", "extended_adsr_envelope"] {
-        let config = build_config(kind, extended_fields);
-        assert!(matches!(config, ModuleConfig::ExtendedADSREnvelope { .. }));
+    let extended_fields = format!("{adsr_fields}\ndecay_level = 0.8\nsustain_time = 1.0");
+    let extended = parse_config("extended_adsr_envelope", &extended_fields).unwrap();
+    assert!(matches!(extended, ModuleConfig::ExtendedADSREnvelope { .. }));
+    assert!(parse_config("extended_adsr_envelope", adsr_fields).is_err());
+    for field in ["decay_level = 0.8", "sustain_time = 1.0"] {
+        let error = parse_config("adsr_envelope", &format!("{adsr_fields}\n{field}")).unwrap_err();
+        assert!(error.to_string().contains("require kind = \"extended_adsr_envelope\""));
     }
 }

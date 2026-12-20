@@ -7,7 +7,7 @@ kind = "unison_oscillator"
 name = "Wave1"
 n_voices = 5
 detune_fraction = 0.2
-waveform = "sawtooth"
+waveform = "triangle"
 gate = true
 
 [[modules]]
@@ -15,8 +15,6 @@ kind = "adsr_envelope"
 name = "Env1"
 attack_time = 0.008
 decay_time = 0.08
-decay_level = 0.35
-sustain_time = 1.0
 sustain_level = 0.25
 release_time = 0.045
 

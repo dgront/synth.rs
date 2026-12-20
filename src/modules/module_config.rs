@@ -199,12 +199,7 @@ impl ModuleConfig {
 
     /// Decodes one module table. Unison defaults to a sine wave and a closed gate.
     pub fn from_toml_table(table: &Table) -> io::Result<Self> {
-        let kind = match text(table, "kind")? {
-            "adsr_envelope" if table.contains_key("decay_level") || table.contains_key("sustain_time") => {
-                "extended_adsr_envelope"
-            }
-            kind => kind,
-        };
+        let kind = text(table, "kind")?;
         let name = text(table, "name")?.to_owned();
 
         Ok(match kind {
@@ -259,6 +254,9 @@ impl ModuleConfig {
                 attack_time: number(table, "attack_time")?,
                 release_time: number(table, "release_time")?,
             },
+            "adsr_envelope" if table.contains_key("decay_level") || table.contains_key("sustain_time") => {
+                return Err(invalid_data("decay_level and sustain_time require kind = \"extended_adsr_envelope\""));
+            }
             "adsr_envelope" => Self::ADSREnvelope {
                 name,
                 attack_time: number(table, "attack_time")?,

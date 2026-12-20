@@ -14,8 +14,6 @@ kind = "adsr_envelope"
 name = "LowEnv"
 attack_time = 0.005
 decay_time = 0.045
-decay_level = 0.55
-sustain_time = 0.15
 sustain_level = 0.4
 release_time = 0.035
 
@@ -37,8 +35,6 @@ kind = "adsr_envelope"
 name = "HighEnv"
 attack_time = 0.004
 decay_time = 0.025
-decay_level = 0.6
-sustain_time = 0.1
 sustain_level = 0.35
 release_time = 0.025
 
