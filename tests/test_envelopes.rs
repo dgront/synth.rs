@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 
-use synth::modules::{ADEnvelope, ADSREnvelope, AREnvelope, Module, ModuleConfig, Parameter};
+use synth::modules::{ADEnvelope, ADSREnvelope, AREnvelope, ExtendedADSREnvelope, Module, ModuleConfig, Parameter};
 use synth::settings::DT;
 
 fn render<const N: usize>(envelope: &mut dyn Module) -> [f32; N] {
@@ -50,6 +50,61 @@ fn adsr_holds_its_sustain_level_until_gate_off() {
     assert_eq!(render::<256>(&mut envelope), [0.25; 256]);
     envelope.set_parameter(Parameter::Gate(false));
     assert_eq!(render::<3>(&mut envelope), [0.125, 0.0, 0.0]);
+}
+
+#[test]
+fn ad_retimes_an_active_attack_and_uses_release_as_decay() {
+    let mut envelope = ADEnvelope::new("AD", 4.0 * DT, 4.0 * DT);
+    envelope.set_parameter(Parameter::Gate(true));
+    assert_eq!(render::<1>(&mut envelope), [0.25]);
+    envelope.set_parameter(Parameter::Attack(2.0 * DT));
+    envelope.set_parameter(Parameter::Release(2.0 * DT));
+    assert_eq!(render::<5>(&mut envelope), [0.625, 1.0, 0.5, 0.0, 0.0]);
+
+    envelope.set_parameter(Parameter::Gate(true));
+    assert_eq!(render::<2>(&mut envelope), [0.5, 1.0]);
+}
+
+#[test]
+fn ar_and_adsr_accept_their_runtime_shape_controls() {
+    let mut ar = AREnvelope::new("AR", 4.0 * DT, 4.0 * DT);
+    ar.set_parameter(Parameter::Attack(2.0 * DT));
+    ar.set_parameter(Parameter::SustainLevel(0.25));
+    ar.set_parameter(Parameter::Gate(true));
+    assert_eq!(render::<3>(&mut ar), [0.5, 1.0, 1.0]);
+    ar.set_parameter(Parameter::Gate(false));
+    assert_eq!(render::<1>(&mut ar), [0.75]);
+    ar.set_parameter(Parameter::Release(2.0 * DT));
+    assert_eq!(render::<3>(&mut ar), [0.375, 0.0, 0.0]);
+
+    let mut adsr = ADSREnvelope::new("ADSR", 0.0, 4.0 * DT, 0.25, 2.0 * DT);
+    adsr.set_parameter(Parameter::Decay(2.0 * DT));
+    adsr.set_parameter(Parameter::Gate(true));
+    assert_eq!(render::<2>(&mut adsr), [0.625, 0.25]);
+    adsr.set_parameter(Parameter::SustainLevel(0.5));
+    adsr.set_parameter(Parameter::SustainTime(0.0));
+    assert_eq!(render::<4>(&mut adsr), [0.5; 4]);
+    adsr.set_parameter(Parameter::Gate(false));
+    assert_eq!(render::<2>(&mut adsr), [0.25, 0.0]);
+}
+
+#[test]
+fn extended_adsr_updates_its_decay_level_and_timed_sustain() {
+    let mut envelope = ExtendedADSREnvelope::from_attrs("Extended", 4.0 * DT, 4.0 * DT, 0.25, 4.0 * DT, 0.0, 4.0 * DT);
+    let duration = (2.0 * DT).to_string();
+    for (name, value) in [
+        ("attack", duration.as_str()),
+        ("decay_time", &duration),
+        ("decay_level", "0.75"),
+        ("sustain_time", &duration),
+        ("sustain_level", "0.25"),
+        ("release", &duration),
+    ] {
+        envelope.set_parameter(Parameter::parse_pair(name, value).unwrap());
+    }
+    envelope.set_parameter(Parameter::Attack(f64::NAN));
+    envelope.set_parameter(Parameter::Decay(-1.0));
+    assert_eq!(render::<9>(&mut envelope), [0.5, 1.0, 0.875, 0.75, 0.5, 0.25, 0.125, 0.0, 0.0]);
 }
 
 #[test]

@@ -21,6 +21,18 @@ pub enum Parameter {
     Volume(f64),
     Waveform(SoundWave),
     Gate(bool),
+    /// Envelope attack duration in seconds.
+    Attack(f64),
+    /// Envelope decay duration in seconds.
+    Decay(f64),
+    /// Target level at the end of the extended envelope's decay.
+    DecayLevel(f64),
+    /// Extended envelope sustain duration in seconds.
+    SustainTime(f64),
+    /// Target sustain level of an ADSR envelope.
+    SustainLevel(f64),
+    /// Envelope release duration in seconds. For AD envelopes, this sets the decay duration.
+    Release(f64),
     Depth(f64),
     Gain(f64),
     /// Linear gain for a numbered mixer jack, starting at 1.
@@ -75,6 +87,12 @@ impl Parameter {
             "volume" => Self::Volume(number()?),
             "waveform" => Self::Waveform(value.parse().map_err(invalid_value)?),
             "gate" => Self::Gate(value.parse().map_err(|_| invalid_value("true or false"))?),
+            "attack" | "attack_time" => Self::Attack(number()?),
+            "decay" | "decay_time" => Self::Decay(number()?),
+            "decay_level" => Self::DecayLevel(number()?),
+            "sustain_time" => Self::SustainTime(number()?),
+            "sustain_level" => Self::SustainLevel(number()?),
+            "release" | "release_time" => Self::Release(number()?),
             "depth" => Self::Depth(number()?),
             "gain" => Self::Gain(number()?),
             "resonance" => Self::Resonance(number()?),

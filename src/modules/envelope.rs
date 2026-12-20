@@ -48,6 +48,16 @@ impl fmt::Display for EnvelopeState {
 }
 
 impl EnvelopeState {
+    fn with_ramp(self, slope: f64, duration: f64) -> Self {
+        match self {
+            Self::Attack { .. } => Self::Attack { slope, duration },
+            Self::Decay { .. } => Self::Decay { slope, duration },
+            Self::Sustain { .. } => Self::Sustain { slope, duration },
+            Self::Release { .. } => Self::Release { slope, duration },
+            _ => unreachable!(),
+        }
+    }
+
     fn slope(&self) -> f64 {
         match self {
             EnvelopeState::Attack { slope,.. } => { *slope }
@@ -80,12 +90,15 @@ impl EnvelopeState {
 #[derive(Debug, Clone)]
 pub struct ExtendedADSREnvelope {
     stages: [EnvelopeState; 6],
+    active_ramp: Option<EnvelopeState>,
     current_state_idx: usize,
     current_stage_time: f64,
     current_stage_level: f64,
     gate: bool,
     name: String,
-    classic_sustain_level: Option<f64>,
+    decay_level: f64,
+    sustain_level: f64,
+    classic: bool,
 }
 
 impl ExtendedADSREnvelope {
@@ -131,12 +144,15 @@ impl ExtendedADSREnvelope {
                     duration: 0.003,
                 },
             ],
+            active_ramp: None,
             current_state_idx: 0, // Start!
             current_stage_time: 0.0,
             current_stage_level: 0.0,
             gate: false,
             name: name.into(),
-            classic_sustain_level: None,
+            decay_level: dl,
+            sustain_level: sl,
+            classic: false,
         }
     }
 
@@ -144,13 +160,24 @@ impl ExtendedADSREnvelope {
         name: impl Into<String>, attack: f64, decay: f64, level: f64, sustain: f64, release: f64,
     ) -> Self {
         let mut envelope = Self::from_attrs(name, attack, decay, level, sustain, level, release);
-        envelope.classic_sustain_level = Some(level.clamp(0.0, 1.0));
+        envelope.classic = true;
         envelope.current_state_idx = 4;
         envelope
     }
 
+    fn update_ramp(&mut self, index: usize, duration: f64, from: f64, target: f64) {
+        let samples = (duration / DT).ceil().max(1.0);
+        let stage = self.stages[index].with_ramp((target - from) / samples, duration);
+        self.stages[index] = stage;
+        if self.current_state_idx == index {
+            self.active_ramp = Some(stage.with_ramp((target - self.current_stage_level) / samples, duration));
+            self.current_stage_time = 0.0;
+        }
+    }
+
     /// Starts the attack from idle or retriggers the envelope from its current level.
     pub fn start(&mut self) {
+        self.active_ramp = None;
 
         if matches!(self.current_state(), EnvelopeState::Iddle) {
             self.current_state_idx = 0;
@@ -181,7 +208,7 @@ impl ExtendedADSREnvelope {
 
     /// Returns the current envelope stage.
     pub fn current_state(&self) -> &EnvelopeState {
-        return &self.stages[self.current_state_idx];
+        self.active_ramp.as_ref().unwrap_or(&self.stages[self.current_state_idx])
     }
 
     /// Starts release from the current level during attack, decay, or sustain.
@@ -190,30 +217,24 @@ impl ExtendedADSREnvelope {
         debug!("ExtendedADSREnvelope {} released", self.name);
 
         let retriggering = matches!(self.current_state(), EnvelopeState::Retrigger { .. });
-        if self.current_state_idx >= 3 && !(retriggering && self.classic_sustain_level.is_some()) {
+        if self.current_state_idx >= 3 && !(retriggering && self.classic) {
             return;
         }
         // Release if not released yet
         let duration = self.stages[3].duration();
 
-        let slope = if duration > 0.0 {
-            -self.current_stage_level * DT / duration
-        } else {
-            0.0
-        };
-
-        self.stages[3] = EnvelopeState::Release { slope, duration};
         self.current_state_idx = 3;
-        self.current_stage_time = 0.0;
+        self.update_ramp(3, duration, self.sustain_level, 0.0);
         self.gate = false;
         self.skip_instant_stages();
     }
 
     fn advance_stage(&mut self) {
-        if let Some(level) = self.classic_sustain_level {
+        self.active_ramp = None;
+        if self.classic {
             match self.current_state() {
                 EnvelopeState::Attack { .. } => self.current_stage_level = 1.0,
-                EnvelopeState::Decay { .. } => self.current_stage_level = level,
+                EnvelopeState::Decay { .. } => self.current_stage_level = self.sustain_level,
                 _ => {}
             }
         }
@@ -225,8 +246,10 @@ impl ExtendedADSREnvelope {
             EnvelopeState::Iddle => {}
             _ => {
                 self.current_state_idx += 1;
-                if matches!(self.current_state(), EnvelopeState::Iddle) {
-                    self.current_stage_level = 0.0;
+                match *self.current_state() {
+                    EnvelopeState::Release { duration, .. } => self.update_ramp(3, duration, self.sustain_level, 0.0),
+                    EnvelopeState::Iddle => self.current_stage_level = 0.0,
+                    _ => {}
                 }
             }
         }
@@ -234,7 +257,7 @@ impl ExtendedADSREnvelope {
     }
 
     fn skip_instant_stages(&mut self) {
-        if self.classic_sustain_level.is_some() {
+        if self.classic {
             while self.current_state().duration() <= 0.0 {
                 self.advance_stage();
             }
@@ -253,7 +276,7 @@ impl ExtendedADSREnvelope {
             self.current_stage_time += DT;
             if self.current_stage_time >= current_duration {
                 self.advance_stage();
-                if self.classic_sustain_level.is_some() {
+                if self.classic {
                     out[step] = self.current_stage_level as f32;
                 }
                 self.skip_instant_stages();
@@ -280,8 +303,10 @@ impl Module for ADEnvelope {
     fn name(&self) -> &str { self.0.name() }
 
     fn set_parameter(&mut self, value: Parameter) {
-        if matches!(value, Parameter::Gate(true)) {
-            self.0.start();
+        match value {
+            Parameter::Gate(true) | Parameter::Attack(_) | Parameter::Decay(_) => self.0.set_parameter(value),
+            Parameter::Release(duration) => self.0.set_parameter(Parameter::Decay(duration)),
+            _ => {}
         }
     }
 
@@ -302,7 +327,11 @@ impl AREnvelope {
 impl Module for AREnvelope {
     fn name(&self) -> &str { self.0.name() }
 
-    fn set_parameter(&mut self, value: Parameter) { self.0.set_parameter(value); }
+    fn set_parameter(&mut self, value: Parameter) {
+        if matches!(value, Parameter::Gate(_) | Parameter::Attack(_) | Parameter::Release(_)) {
+            self.0.set_parameter(value);
+        }
+    }
 
     fn sample(&mut self, inputs: &HashMap<Input, &[f32]>, output: &mut [f32]) {
         self.0.sample(inputs, output);
@@ -334,15 +363,43 @@ impl Module for ADSREnvelope {
 }
 
 impl Module for ExtendedADSREnvelope {
-    /// Starts, retriggers, or releases the envelope in response to a gate message.
+    /// Handles gate messages and updates envelope stage durations and levels.
     fn set_parameter(&mut self, value: Parameter) {
         match value {
             Parameter::Gate(state) => {
                 if state { self.start() }
                 else { self.release() }
             }
+            Parameter::Attack(duration) if valid_duration(duration) => self.update_ramp(0, duration, 0.0, 1.0),
+            Parameter::Decay(duration) if valid_duration(duration) => {
+                self.update_ramp(1, duration, 1.0, self.decay_level);
+            }
+            Parameter::DecayLevel(level) if !self.classic && level.is_finite() => {
+                self.decay_level = level.clamp(0.0, 1.0);
+                self.update_ramp(1, self.stages[1].duration(), 1.0, self.decay_level);
+                self.update_ramp(2, self.stages[2].duration(), self.decay_level, self.sustain_level);
+            }
+            Parameter::SustainTime(duration) if !self.classic && valid_duration(duration) => {
+                self.update_ramp(2, duration, self.decay_level, self.sustain_level);
+            }
+            Parameter::SustainLevel(level) if level.is_finite() => {
+                self.sustain_level = level.clamp(0.0, 1.0);
+                if self.classic {
+                    self.decay_level = self.sustain_level;
+                    self.update_ramp(1, self.stages[1].duration(), 1.0, self.sustain_level);
+                    if self.current_state_idx == 2 {
+                        self.current_stage_level = self.sustain_level;
+                    }
+                } else {
+                    self.update_ramp(2, self.stages[2].duration(), self.decay_level, self.sustain_level);
+                }
+            }
+            Parameter::Release(duration) if valid_duration(duration) => {
+                self.update_ramp(3, duration, self.sustain_level, 0.0);
+            }
             _ => {}
         }
+        self.skip_instant_stages();
     }
 
     /// Returns the name of the envelope module.
@@ -354,6 +411,10 @@ impl Module for ExtendedADSREnvelope {
         // ---------- Write the envelope signal to the output buffer
         self.apply(output);
     }
+}
+
+fn valid_duration(duration: f64) -> bool {
+    duration.is_finite() && duration >= 0.0
 }
 
 impl fmt::Display for ExtendedADSREnvelope {
