@@ -13,7 +13,6 @@ attack_time = 0.005
 decay_time = 0.09
 sustain_level = 0.25
 release_time = 0.025
-gate = false
 
 [[modules]]
 kind = "chorus"
