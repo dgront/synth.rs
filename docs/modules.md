@@ -1,6 +1,6 @@
 # Sound Modules
 
-Each module writes one block of audio or modulation samples. A patch connects blocks through `Input` ports and sends scalar controls to named modules through `RtMessage` and `Parameter`. The input and message types are defined in [the module interface](../src/modules/module.rs).
+Each module writes one block of audio or modulation samples. A patch connects blocks through `Input` ports and sends scalar controls to named modules through `RtMessage` and `Parameter`. See [the module interface](../src/modules/module.rs) and [the parameter definitions](../src/modules/parameter.rs).
 
 ## Implemented modules
 

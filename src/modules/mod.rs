@@ -2,6 +2,10 @@
 mod module;
 pub use module::*;
 
+#[doc(hidden)]
+mod parameter;
+pub use parameter::{Parameter, ParameterParseError};
+
 mod module_config;
 pub use module_config::{load_modules, modules_from_toml_table, ModuleConfig};
 
