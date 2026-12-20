@@ -17,7 +17,7 @@ waveform = "sine"
 [[modules]]
 kind = "oscillator"
 name = "Bass"
-frequency = 146.83
+note = "D3"
 frequency_ratio = 0.0
 gate = true
 waveform = "sine"
@@ -44,7 +44,7 @@ waveform = "sine"
 [[modules]]
 kind = "oscillator"
 name = "Warm"
-frequency = 174.61
+note = "F3"
 frequency_ratio = 0.0
 gate = true
 waveform = "triangle"
@@ -71,7 +71,7 @@ waveform = "sine"
 [[modules]]
 kind = "unison_oscillator"
 name = "Strings"
-frequency = 220.0
+note = "A3"
 n_voices = 3
 detune_fraction = 0.08
 gate = true
@@ -99,7 +99,7 @@ waveform = "sine"
 [[modules]]
 kind = "oscillator"
 name = "Air"
-frequency = 261.63
+note = "C4"
 frequency_ratio = 0.0
 gate = true
 waveform = "triangle"

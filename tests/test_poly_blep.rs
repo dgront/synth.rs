@@ -151,6 +151,7 @@ fn both_oscillator_configs_default_to_bandlimited_and_allow_opt_out() {
         n_voices = 2
         detune_fraction = 0.5
         gate = true
+        waveform = "sawtooth"
     "#;
     for section in [regular, unison] {
         for (setting, first_sample) in [("", 0.0), ("true", 0.0), ("false", -1.0)] {
@@ -160,7 +161,6 @@ fn both_oscillator_configs_default_to_bandlimited_and_allow_opt_out() {
                 format!("{section}\nbandlimited = {setting}")
             };
             let mut module = ModuleConfig::from_toml(&source).unwrap().build().unwrap();
-            module.set_parameter(Parameter::Waveform(SoundWave::Sawtooth));
             assert_eq!(render::<1>(&mut *module, None), [first_sample]);
         }
         assert!(ModuleConfig::from_toml(&format!("{section}\nbandlimited = 1")).is_err());
@@ -173,14 +173,14 @@ fn detuned_voices_use_their_own_modulated_increments() {
     let mut unison = ModuleConfig::UnisonOscillator {
         name: "Unison".into(),
         n_voices: 2,
+        frequency: base,
         detune_fraction: 0.5,
         gate: true,
+        waveform: SoundWave::Sawtooth,
         bandlimited: true,
     }
     .build()
     .unwrap();
-    unison.set_parameter(Parameter::Waveform(SoundWave::Sawtooth));
-    unison.set_parameter(Parameter::Frequency(base));
 
     let mut low = oscillator(SoundWave::Sawtooth, calculate_frequency(base, 1.0, -0.5), true);
     let mut high = oscillator(SoundWave::Sawtooth, calculate_frequency(base, 1.0, 0.5), true);

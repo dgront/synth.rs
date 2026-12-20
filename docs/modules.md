@@ -21,7 +21,8 @@ Each module writes one block of audio or modulation samples. A patch connects bl
 | [`VCA`](../src/modules/vca.rs) | Audio scaled by gain | Required `AudioIn`, optional `Gain` for per-sample gain | `Gain`                                              |
 
 ## Parameter behavior
-- **Oscillators.** `Frequency` sets pitch in Hz. Each unit of the `Frequency` input shifts pitch by one octave. In addition, `Oscillator` applies `FrequencyRatio` as a semitone offset. `UnisonOscillator` sets voice count and detune spread at construction. 
+
+- **Oscillators.** `Frequency` sets pitch in Hz. Each unit of the `Frequency` input shifts pitch by one octave. In TOML, both oscillator types accept either `frequency = 440.0` or `note = "A4"` and default to 440 Hz. The `oscillator` semitone offset, `frequency_ratio`, defaults to `0.0`. A `unison_oscillator` applies the configured `waveform` to every voice and defaults to sine.
 - **Modulation sources.** 
   - The LFO outputs zero with its gate closed and its waveform scaled by `Depth` with its gate open. `new` uses sine, and `from_attrs` accepts an explicit waveform. 
   - There are four envelope types: `ad_envelope`, `ar_envelope`, or `adsr_envelope`; the most general form is `extended_adsr_envelope`.

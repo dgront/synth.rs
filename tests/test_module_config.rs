@@ -4,6 +4,7 @@ use std::io::{self, Write};
 use std::sync::atomic::{AtomicUsize, Ordering};
 
 use synth::modules::{load_modules, Input, ModuleConfig};
+use synth::sound::SoundWave;
 
 fn load_test_modules(source: &str) -> io::Result<Vec<ModuleConfig>> {
     static NEXT_FILE: AtomicUsize = AtomicUsize::new(0);
@@ -60,7 +61,8 @@ fn reads_modules_in_file_order() {
         configs.as_slice(),
         [
             ModuleConfig::UnisonOscillator {
-                name: wave, n_voices: 5, detune_fraction: 0.5, gate: false, bandlimited: true,
+                name: wave, n_voices: 5, frequency: 440.0, detune_fraction: 0.5, gate: false,
+                waveform: SoundWave::Sine, bandlimited: true,
             },
             ModuleConfig::VCA { name: amp, gain: 1.0 },
         ] if wave == "Wave1" && amp == "Amp"
@@ -82,6 +84,22 @@ fn reports_module_index_and_invalid_field() {
 
     assert_eq!(error.kind(), io::ErrorKind::InvalidData);
     assert_eq!(error.to_string(), "modules[0]: n_voices must be a positive integer");
+}
+
+#[test]
+fn oscillator_pitch_accepts_a_note_or_frequency_and_defaults_to_a4() {
+    let oscillator = "kind = \"oscillator\"\nname = \"Lead\"\ngate = true\nwaveform = \"sine\"\n";
+    let default = ModuleConfig::from_toml(oscillator).unwrap();
+    assert!(matches!(default, ModuleConfig::Oscillator { frequency: 440.0, .. }));
+    let note = ModuleConfig::from_toml(&format!("{oscillator}note = \"A4\"")).unwrap();
+    assert!(matches!(note, ModuleConfig::Oscillator { frequency: 440.0, frequency_ratio: 0.0, .. }));
+    let numeric = ModuleConfig::from_toml(&format!("{oscillator}frequency = 440\nfrequency_ratio = -12")).unwrap();
+    assert!(matches!(numeric, ModuleConfig::Oscillator { frequency: 440.0, frequency_ratio: -12.0, .. }));
+
+    let error = ModuleConfig::from_toml(&format!("{oscillator}note = \"A4\"\nfrequency = 440")).unwrap_err();
+    assert_eq!(error.to_string(), "specify only one of note and frequency");
+    let error = ModuleConfig::from_toml(&format!("{oscillator}frequency = \"440\"")).unwrap_err();
+    assert_eq!(error.to_string(), "frequency must be a finite number");
 }
 
 #[test]

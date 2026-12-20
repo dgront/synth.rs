@@ -7,6 +7,7 @@ use super::{
     LFO, LowPassFilter, Mixer, Module, Oscillator, UnisonOscillator, VCA,
 };
 use crate::io_utils::read_note;
+use crate::settings::DEFAULT_FREQUENCY;
 use crate::sound::SoundWave;
 
 /// Initial settings for a synthesizer module.
@@ -16,9 +17,12 @@ pub enum ModuleConfig {
     UnisonOscillator {
         name: String,
         n_voices: usize,
+        /// Base frequency in Hz for the unison oscillator. The detuned voices are spread around this frequency.
+        frequency: f64,
         /// Maximum detuning in semitones on either side of the base pitch.
         detune_fraction: f64,
         gate: bool,
+        waveform: SoundWave,
         bandlimited: bool,
     },
     Oscillator {
@@ -118,12 +122,12 @@ impl ModuleConfig {
     /// Constructs the DSP module with the configured initial settings.
     pub fn build(self) -> io::Result<Box<dyn Module>> {
         let module: Box<dyn Module> = match self {
-            Self::UnisonOscillator { name, n_voices, detune_fraction, gate, bandlimited } => {
+            Self::UnisonOscillator { name, n_voices, frequency, detune_fraction, gate, waveform, bandlimited } => {
                 if n_voices == 0 {
                     return Err(invalid_data("n_voices must be a positive integer"));
                 }
                 let mut oscillator = UnisonOscillator::try_from_attrs(
-                    name, n_voices, detune_fraction, bandlimited,
+                    name, n_voices, frequency, detune_fraction, waveform, bandlimited,
                 )
                 .map_err(io::Error::other)?;
                 oscillator.set_gate(gate);
@@ -193,7 +197,7 @@ impl ModuleConfig {
         Self::from_toml_table(&table)
     }
 
-    /// Decodes one module table. An omitted unison oscillator gate defaults to closed.
+    /// Decodes one module table. Unison defaults to a sine wave and a closed gate.
     pub fn from_toml_table(table: &Table) -> io::Result<Self> {
         let kind = match text(table, "kind")? {
             "adsr_envelope" if table.contains_key("decay_level") || table.contains_key("sustain_time") => {
@@ -207,14 +211,24 @@ impl ModuleConfig {
             "unison_oscillator" => Self::UnisonOscillator {
                 name,
                 n_voices: positive_usize(table, "n_voices")?,
+                frequency: oscillator_frequency(table)?,
                 detune_fraction: number(table, "detune_fraction")?,
                 gate: if table.contains_key("gate") { gate(table)? } else { false },
+                waveform: if table.contains_key("waveform") {
+                    waveform(table)?
+                } else {
+                    SoundWave::Sine
+                },
                 bandlimited: bandlimited(table)?,
             },
             "oscillator" => Self::Oscillator {
                 name,
-                frequency: number(table, "frequency")?,
-                frequency_ratio: number(table, "frequency_ratio")?,
+                frequency: oscillator_frequency(table)?,
+                frequency_ratio: if table.contains_key("frequency_ratio") {
+                    number(table, "frequency_ratio")?
+                } else {
+                    0.0
+                },
                 gate: gate(table)?,
                 waveform: waveform(table)?,
                 bandlimited: bandlimited(table)?,
@@ -323,6 +337,17 @@ fn number(table: &Table, key: &str) -> io::Result<f64> {
     });
     value.filter(|value| value.is_finite())
         .ok_or_else(|| invalid_data(format!("{key} must be a finite number")))
+}
+
+fn oscillator_frequency(table: &Table) -> io::Result<f64> {
+    if let Some(frequency) = read_note(table, "note", "frequency")? {
+        return Ok(frequency);
+    }
+    if table.contains_key("frequency") {
+        number(table, "frequency")
+    } else {
+        Ok(DEFAULT_FREQUENCY)
+    }
 }
 
 fn cutoff(table: &Table) -> io::Result<f64> {

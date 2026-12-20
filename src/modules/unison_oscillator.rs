@@ -79,7 +79,7 @@ impl UnisonOscillator {
 
     /// Creates a closed-gate sine bank with a 440 Hz base pitch and a detune spread in semitones.
     pub fn from_attrs(name: impl Into<String>, n_voices: usize, detune_fraction: f64) -> Self {
-        Self::try_from_attrs(name, n_voices, detune_fraction, true)
+        Self::try_from_attrs(name, n_voices, DEFAULT_FREQUENCY, detune_fraction, SoundWave::Sine, true)
             .expect("could not allocate oscillator voices")
     }
 
@@ -126,17 +126,19 @@ impl UnisonOscillator {
         Ok(())
     }
 
-    pub(super) fn try_from_attrs(name: impl Into<String>, n_voices: usize, detune_fraction: f64,
-                                 bandlimited: bool) -> Result<Self, TryReserveError> {
+    pub(super) fn try_from_attrs(
+        name: impl Into<String>, n_voices: usize, base_frequency: f64, detune_fraction: f64,
+        waveform: SoundWave, bandlimited: bool,
+    ) -> Result<Self, TryReserveError> {
 
         let mut unison = Self {
             name: name.into(),
             oscillators: Vec::new(),
             scratch: [0.0; BUFFER_FRAMES],
             bandlimited,
-            base_frequency: DEFAULT_FREQUENCY,
+            base_frequency,
             detune: detune_fraction,
-            waveform: SoundWave::Sine,
+            waveform,
             gate: false,
         };
         unison.set_voice_count(n_voices)?;
