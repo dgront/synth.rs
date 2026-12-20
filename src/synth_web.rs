@@ -1,0 +1,79 @@
+use std::io;
+use std::net::Ipv4Addr;
+
+use askama::Template;
+use axum::http::{header, StatusCode};
+use axum::response::Html;
+use axum::routing::{get, post};
+use axum::Router;
+use clap::{Parser, ValueEnum};
+use tokio::net::TcpListener;
+
+#[derive(Clone, Copy, ValueEnum)]
+enum Instrument {
+    Quad,
+}
+
+#[derive(Parser)]
+#[command(about = "Serve a synthesizer interface")]
+struct Args {
+    /// Instrument interface to serve.
+    #[arg(long, value_enum, default_value = "quad")]
+    instrument: Instrument,
+
+    /// HTTP port to listen on.
+    #[arg(long, default_value_t = 8080)]
+    port: u16,
+
+    /// IPv4 address to listen on. The default accepts connections on all interfaces.
+    #[arg(long, default_value_t = Ipv4Addr::UNSPECIFIED)]
+    bind: Ipv4Addr,
+}
+
+#[derive(Template)]
+#[template(path = "quad/gui/index.html")]
+struct QuadPage;
+
+async fn quad_index() -> Result<Html<String>, StatusCode> {
+    let page = QuadPage.render().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    Ok(Html(page))
+}
+
+async fn quad_stylesheet() -> impl axum::response::IntoResponse {
+    (
+        [(header::CONTENT_TYPE, "text/css; charset=utf-8")],
+        include_str!("../instruments/quad/gui/style.css"),
+    )
+}
+
+async fn quad_script() -> impl axum::response::IntoResponse {
+    (
+        [(header::CONTENT_TYPE, "application/javascript; charset=utf-8")],
+        include_str!("../instruments/quad/gui/quad.js"),
+    )
+}
+
+async fn quad_control(message: String) -> StatusCode {
+    println!("QUAD control {message:?}");
+    StatusCode::NO_CONTENT
+}
+
+#[tokio::main(flavor = "current_thread")]
+async fn main() -> io::Result<()> {
+    let args = Args::parse();
+    let app = match args.instrument {
+        Instrument::Quad => Router::new()
+            .route("/", get(quad_index))
+            .route("/style.css", get(quad_stylesheet))
+            .route("/quad.js", get(quad_script))
+            .route("/control", post(quad_control)),
+    };
+    let listener = TcpListener::bind((args.bind, args.port)).await?;
+    let address = listener.local_addr()?;
+    if address.ip().is_unspecified() {
+        println!("Listening on all IPv4 interfaces. Open http://<host-LAN-IP>:{}/", address.port());
+    } else {
+        println!("Open http://{address}/");
+    }
+    axum::serve(listener, app).await
+}

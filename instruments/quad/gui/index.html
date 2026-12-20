@@ -1,0 +1,1734 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="viewport" content="width=1024, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>QUAD · Polyrhythmic Synthesizer</title>
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <div class="viewport"><div class="viewport-cell">
+        <div class="instrument" id="quad" role="main" aria-label="QUAD synthesizer">
+            <div class="instrument-header" role="banner">
+                <h1 class="instrument-title">QUAD</h1>
+                <span class="instrument-subtitle">POLYRHYTHMIC SYNTHESIZER</span>
+                <div class="preset select-shell">
+                    <select id="preset" aria-label="Preset"><option selected>Glass Geometry</option></select>
+                    <svg class="select-arrow" width="27" height="30" viewBox="0 0 27 30" aria-hidden="true"><path d="M8 12l5 5 5-5" fill="none" stroke="#b6bcbe"/></svg>
+                </div>
+                <div class="transport" aria-label="Preset and playback controls">
+                    <button type="button" id="transport-load">LOAD</button>
+                    <button type="button" id="transport-save">SAVE</button>
+                    <button type="button" id="transport-play" class="is-on">PLAY</button>
+                    <button type="button" id="transport-stop">STOP</button>
+                </div>
+            </div>
+
+            <div class="voice voice-1" id="voice-1" role="group" aria-label="Voice 1">
+                <div class="panel oscillator" id="voice-1-osc" role="group" aria-labelledby="voice-1-osc-title">
+                    <h2 class="panel-title" id="voice-1-osc-title">VOICE 1 · OSCILLATOR</h2>
+                    <div class="waveform" id="voice-1-osc-waveform" role="group" aria-label="Oscillator waveform">
+                        <input class="choice-input waveform-open" type="checkbox" id="voice-1-osc-waveform-open" aria-label="Show waveform choices">
+                        <input class="choice-input wave-triangle" type="radio" name="voice-1-waveform" id="voice-1-wave-triangle" value="triangle" aria-label="Triangle" checked>
+                        <input class="choice-input wave-saw" type="radio" name="voice-1-waveform" id="voice-1-wave-saw" value="sawtooth" aria-label="Sawtooth">
+                        <input class="choice-input wave-sine" type="radio" name="voice-1-waveform" id="voice-1-wave-sine" value="sine" aria-label="Sine">
+                        <input class="choice-input wave-square" type="radio" name="voice-1-waveform" id="voice-1-wave-square" value="square" aria-label="Square">
+                        <label for="voice-1-osc-waveform-open" class="waveform-toggle">
+                            <svg class="wave-preview triangle" width="38" height="31" viewBox="0 0 42 28" aria-hidden="true"><path class="wave-line" d="M3 23L13 5 25 23 37 5"/></svg>
+                            <svg class="wave-preview saw" width="38" height="31" viewBox="0 0 42 28" aria-hidden="true"><path class="wave-line" d="M3 23L16 5V23L37 5"/></svg>
+                            <svg class="wave-preview sine" width="38" height="31" viewBox="0 0 42 28" aria-hidden="true"><path class="wave-line" d="M3 15C9 1 15 1 22 15S35 29 39 15"/></svg>
+                            <svg class="wave-preview square" width="38" height="31" viewBox="0 0 42 28" aria-hidden="true"><path class="wave-line" d="M3 23V5H20V23H37"/></svg>
+                        </label>
+                        <span class="parameter-label wave-name triangle">TRIANGLE</span>
+                        <span class="parameter-label wave-name saw">SAW</span>
+                        <span class="parameter-label wave-name sine">SINE</span>
+                        <span class="parameter-label wave-name square">SQUARE</span>
+                        <div class="waveform-options">
+                            <label for="voice-1-wave-triangle" class="waveform-option triangle" title="Triangle"><svg width="36" height="27" viewBox="0 0 42 28" aria-hidden="true"><path class="wave-line" d="M3 23L13 5 25 23 37 5"/></svg></label>
+                            <label for="voice-1-wave-saw" class="waveform-option saw" title="Sawtooth"><svg width="36" height="27" viewBox="0 0 42 28" aria-hidden="true"><path class="wave-line" d="M3 23L16 5V23L37 5"/></svg></label>
+                            <label for="voice-1-wave-sine" class="waveform-option sine" title="Sine"><svg width="36" height="27" viewBox="0 0 42 28" aria-hidden="true"><path class="wave-line" d="M3 15C9 1 15 1 22 15S35 29 39 15"/></svg></label>
+                            <label for="voice-1-wave-square" class="waveform-option square" title="Square"><svg width="36" height="27" viewBox="0 0 42 28" aria-hidden="true"><path class="wave-line" d="M3 23V5H20V23H37"/></svg></label>
+                        </div>
+                    </div>
+                    <div class="parameter osc-tune">
+                        <button type="button" class="knob" id="voice-1-osc-tune" aria-label="TUNE: 0" data-control="osc-tune" data-value="0">
+                            <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                <line class="knob-indicator" x1="32.0" y1="19.0" x2="32.0" y2="9.0"/>
+                                <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                            </svg>
+                        </button>
+                        <span class="parameter-label">TUNE</span>
+                        <span class="parameter-value" id="voice-1-osc-tune-value">0</span>
+                    </div>
+                    <div class="parameter osc-voices">
+                        <button type="button" class="knob" id="voice-1-osc-voices" aria-label="VOICES: 1" data-control="osc-voices" data-value="1">
+                            <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                <line class="knob-indicator" x1="19.0" y1="32.0" x2="9.0" y2="32.0"/>
+                                <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                            </svg>
+                        </button>
+                        <span class="parameter-label">VOICES</span>
+                        <span class="parameter-value" id="voice-1-osc-voices-value">1</span>
+                    </div>
+                    <div class="parameter osc-detune">
+                        <button type="button" class="knob" id="voice-1-osc-detune" aria-label="DETUNE: 0.00" data-control="osc-detune" data-value="0.00">
+                            <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                <line class="knob-indicator" x1="19.2" y1="34.3" x2="9.3" y2="36.0"/>
+                                <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                            </svg>
+                        </button>
+                        <span class="parameter-label">DETUNE</span>
+                        <span class="parameter-value" id="voice-1-osc-detune-value">0.00</span>
+                    </div>
+                    <div class="osc-gate"><button type="button" class="switch is-on" id="voice-1-osc-gate" aria-label="Oscillator gate" aria-pressed="true">ON</button><span class="parameter-label">GATE</span></div>
+                </div>
+                <div class="panel modulation" id="voice-1-modulation">
+                    <div id="voice-1-lfo" role="group" aria-labelledby="voice-1-lfo-title">
+                        <h2 class="panel-title" id="voice-1-lfo-title">LFO</h2>
+                        <div class="parameter lfo-rate">
+                            <button type="button" class="knob" id="voice-1-lfo-rate" aria-label="RATE: 0.7Hz" data-control="lfo-rate" data-value="0.7">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="20.0" y1="26.9" x2="10.8" y2="23.0"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-label">RATE</span>
+                            <span class="parameter-value" id="voice-1-lfo-rate-value">0.7Hz</span>
+                        </div>
+                        <div class="parameter lfo-depth">
+                            <button type="button" class="knob is-lfo-positive" id="voice-1-lfo-depth" aria-label="DEPTH: 0.12" data-control="lfo-depth" data-value="0.12">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="23.8" y1="21.9" x2="17.5" y2="14.1"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-label">DEPTH</span>
+                            <span class="parameter-value" id="voice-1-lfo-depth-value">0.12</span>
+                        </div>
+                    </div>
+                    <div class="filter-section" id="voice-1-filter" role="group" aria-labelledby="voice-1-filter-title">
+                        <span class="filter-divider"></span>
+                        <h2 class="panel-title" id="voice-1-filter-title">FILTER</h2>
+                        <div class="filter-type select-shell">
+                            <select id="voice-1-filter-type" aria-label="Filter type"><option selected>LP12</option></select>
+                            <svg class="select-arrow" width="7" height="7" viewBox="0 0 7 7" aria-hidden="true"><path d="M1 2l2.5 2.5L6 2" fill="none" stroke="#cdb686"/></svg>
+                        </div>
+                        <div class="parameter filter-cutoff">
+                            <button type="button" class="knob is-cutoff-modulated" id="voice-1-filter-cutoff" aria-label="CUTOFF: 850" data-control="filter-cutoff" data-value="850">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="29.1" y1="19.3" x2="26.8" y2="9.6"/>
+                                    <path class="knob-ring" d="M9 51A29.5 29.5 0 0 1 56 13"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-label">CUTOFF</span>
+                            <span class="parameter-value" id="voice-1-filter-cutoff-value">850</span>
+                        </div>
+                        <div class="parameter filter-resonance">
+                            <button type="button" class="knob" id="voice-1-filter-resonance" aria-label="RES: 1.2" data-control="filter-resonance" data-value="1.2">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="36.0" y1="19.6" x2="39.1" y2="10.1"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-label">RES</span>
+                            <span class="parameter-value" id="voice-1-filter-resonance-value">1.2</span>
+                        </div>
+                        <div class="parameter filter-env">
+                            <button type="button" class="knob" id="voice-1-filter-env" aria-label="ENV: 1.5" data-control="filter-env" data-value="1.5">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="38.1" y1="20.5" x2="42.8" y2="11.7"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-label">ENV</span>
+                            <span class="parameter-value" id="voice-1-filter-env-value">1.5</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="panel envelope" id="voice-1-envelope" role="group" aria-labelledby="voice-1-envelope-title">
+                    <h2 class="panel-title" id="voice-1-envelope-title">ENVELOPE</h2>
+                    <div class="envelope-mode" id="voice-1-envelope-mode" role="group" aria-label="Envelope mode">
+                        <input class="choice-input mode-ad" type="radio" name="voice-1-envelope-mode" id="voice-1-envelope-ad" value="ad" checked>
+                        <label class="switch" for="voice-1-envelope-ad">AD</label>
+                        <input class="choice-input mode-ar" type="radio" name="voice-1-envelope-mode" id="voice-1-envelope-ar" value="ar">
+                        <label class="switch" for="voice-1-envelope-ar">AR</label>
+                        <div class="parameter envelope-tail">
+                            <button type="button" class="knob knob-medium is-envelope-active" id="voice-1-envelope-decay-release" aria-label="DECAY / RELEASE: 0.24s" data-control="envelope-decay-release" data-value="0.24">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="35.1" y1="19.4" x2="37.6" y2="9.7"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-label tail-decay">DECAY</span>
+                            <span class="parameter-label tail-release">RELEASE</span>
+                            <span class="parameter-value" id="voice-1-envelope-decay-release-value">0.24s</span>
+                        </div>
+                    </div>
+                    <div class="parameter envelope-attack">
+                        <button type="button" class="knob knob-medium" id="voice-1-envelope-attack" aria-label="ATTACK: 0.02s" data-control="envelope-attack" data-value="0.02">
+                            <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                <line class="knob-indicator" x1="21.4" y1="24.5" x2="13.2" y2="18.8"/>
+                                <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                            </svg>
+                        </button>
+                        <span class="parameter-label">ATTACK</span>
+                        <span class="parameter-value" id="voice-1-envelope-attack-value">0.02s</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="voice voice-2" id="voice-2" role="group" aria-label="Voice 2">
+                <div class="panel oscillator" id="voice-2-osc" role="group" aria-labelledby="voice-2-osc-title">
+                    <h2 class="panel-title" id="voice-2-osc-title">VOICE 2 · OSCILLATOR</h2>
+                    <div class="waveform" id="voice-2-osc-waveform" role="group" aria-label="Oscillator waveform">
+                        <input class="choice-input waveform-open" type="checkbox" id="voice-2-osc-waveform-open" aria-label="Show waveform choices">
+                        <input class="choice-input wave-triangle" type="radio" name="voice-2-waveform" id="voice-2-wave-triangle" value="triangle" aria-label="Triangle">
+                        <input class="choice-input wave-saw" type="radio" name="voice-2-waveform" id="voice-2-wave-saw" value="sawtooth" aria-label="Sawtooth" checked>
+                        <input class="choice-input wave-sine" type="radio" name="voice-2-waveform" id="voice-2-wave-sine" value="sine" aria-label="Sine">
+                        <input class="choice-input wave-square" type="radio" name="voice-2-waveform" id="voice-2-wave-square" value="square" aria-label="Square">
+                        <label for="voice-2-osc-waveform-open" class="waveform-toggle">
+                            <svg class="wave-preview triangle" width="38" height="31" viewBox="0 0 42 28" aria-hidden="true"><path class="wave-line" d="M3 23L13 5 25 23 37 5"/></svg>
+                            <svg class="wave-preview saw" width="38" height="31" viewBox="0 0 42 28" aria-hidden="true"><path class="wave-line" d="M3 23L16 5V23L37 5"/></svg>
+                            <svg class="wave-preview sine" width="38" height="31" viewBox="0 0 42 28" aria-hidden="true"><path class="wave-line" d="M3 15C9 1 15 1 22 15S35 29 39 15"/></svg>
+                            <svg class="wave-preview square" width="38" height="31" viewBox="0 0 42 28" aria-hidden="true"><path class="wave-line" d="M3 23V5H20V23H37"/></svg>
+                        </label>
+                        <span class="parameter-label wave-name triangle">TRIANGLE</span>
+                        <span class="parameter-label wave-name saw">SAW</span>
+                        <span class="parameter-label wave-name sine">SINE</span>
+                        <span class="parameter-label wave-name square">SQUARE</span>
+                        <div class="waveform-options">
+                            <label for="voice-2-wave-triangle" class="waveform-option triangle" title="Triangle"><svg width="36" height="27" viewBox="0 0 42 28" aria-hidden="true"><path class="wave-line" d="M3 23L13 5 25 23 37 5"/></svg></label>
+                            <label for="voice-2-wave-saw" class="waveform-option saw" title="Sawtooth"><svg width="36" height="27" viewBox="0 0 42 28" aria-hidden="true"><path class="wave-line" d="M3 23L16 5V23L37 5"/></svg></label>
+                            <label for="voice-2-wave-sine" class="waveform-option sine" title="Sine"><svg width="36" height="27" viewBox="0 0 42 28" aria-hidden="true"><path class="wave-line" d="M3 15C9 1 15 1 22 15S35 29 39 15"/></svg></label>
+                            <label for="voice-2-wave-square" class="waveform-option square" title="Square"><svg width="36" height="27" viewBox="0 0 42 28" aria-hidden="true"><path class="wave-line" d="M3 23V5H20V23H37"/></svg></label>
+                        </div>
+                    </div>
+                    <div class="parameter osc-tune">
+                        <button type="button" class="knob" id="voice-2-osc-tune" aria-label="TUNE: −12" data-control="osc-tune" data-value="-12">
+                            <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                <line class="knob-indicator" x1="32.0" y1="19.0" x2="32.0" y2="9.0"/>
+                                <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                            </svg>
+                        </button>
+                        <span class="parameter-label">TUNE</span>
+                        <span class="parameter-value" id="voice-2-osc-tune-value">−12</span>
+                    </div>
+                    <div class="parameter osc-voices">
+                        <button type="button" class="knob" id="voice-2-osc-voices" aria-label="VOICES: 3" data-control="osc-voices" data-value="3">
+                            <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                <line class="knob-indicator" x1="23.0" y1="22.6" x2="16.0" y2="15.5"/>
+                                <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                            </svg>
+                        </button>
+                        <span class="parameter-label">VOICES</span>
+                        <span class="parameter-value" id="voice-2-osc-voices-value">3</span>
+                    </div>
+                    <div class="parameter osc-detune">
+                        <button type="button" class="knob" id="voice-2-osc-detune" aria-label="DETUNE: 0.08" data-control="osc-detune" data-value="0.08">
+                            <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                <line class="knob-indicator" x1="19.3" y1="29.3" x2="9.5" y2="27.2"/>
+                                <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                            </svg>
+                        </button>
+                        <span class="parameter-label">DETUNE</span>
+                        <span class="parameter-value" id="voice-2-osc-detune-value">0.08</span>
+                    </div>
+                    <div class="osc-gate"><button type="button" class="switch is-on" id="voice-2-osc-gate" aria-label="Oscillator gate" aria-pressed="true">ON</button><span class="parameter-label">GATE</span></div>
+                </div>
+                <div class="panel modulation" id="voice-2-modulation">
+                    <div id="voice-2-lfo" role="group" aria-labelledby="voice-2-lfo-title">
+                        <h2 class="panel-title" id="voice-2-lfo-title">LFO</h2>
+                        <div class="parameter lfo-rate">
+                            <button type="button" class="knob" id="voice-2-lfo-rate" aria-label="RATE: 0.23Hz" data-control="lfo-rate" data-value="0.23">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="20.0" y1="26.9" x2="10.8" y2="23.0"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-label">RATE</span>
+                            <span class="parameter-value" id="voice-2-lfo-rate-value">0.23Hz</span>
+                        </div>
+                        <div class="parameter lfo-depth">
+                            <button type="button" class="knob" id="voice-2-lfo-depth" aria-label="DEPTH: 0.25" data-control="lfo-depth" data-value="0.25">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="23.8" y1="21.9" x2="17.5" y2="14.1"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-label">DEPTH</span>
+                            <span class="parameter-value" id="voice-2-lfo-depth-value">0.25</span>
+                        </div>
+                    </div>
+                    <div class="filter-section" id="voice-2-filter" role="group" aria-labelledby="voice-2-filter-title">
+                        <span class="filter-divider"></span>
+                        <h2 class="panel-title" id="voice-2-filter-title">FILTER</h2>
+                        <div class="filter-type select-shell">
+                            <select id="voice-2-filter-type" aria-label="Filter type"><option selected>LP12</option></select>
+                            <svg class="select-arrow" width="7" height="7" viewBox="0 0 7 7" aria-hidden="true"><path d="M1 2l2.5 2.5L6 2" fill="none" stroke="#cdb686"/></svg>
+                        </div>
+                        <div class="parameter filter-cutoff">
+                            <button type="button" class="knob is-cutoff-modulated" id="voice-2-filter-cutoff" aria-label="CUTOFF: 650" data-control="filter-cutoff" data-value="650">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="29.1" y1="19.3" x2="26.8" y2="9.6"/>
+                                    <path class="knob-ring" d="M8 50A29.5 29.5 0 1 1 61 39"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-label">CUTOFF</span>
+                            <span class="parameter-value" id="voice-2-filter-cutoff-value">650</span>
+                        </div>
+                        <div class="parameter filter-resonance">
+                            <button type="button" class="knob" id="voice-2-filter-resonance" aria-label="RES: 2.1" data-control="filter-resonance" data-value="2.1">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="36.0" y1="19.6" x2="39.1" y2="10.1"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-label">RES</span>
+                            <span class="parameter-value" id="voice-2-filter-resonance-value">2.1</span>
+                        </div>
+                        <div class="parameter filter-env">
+                            <button type="button" class="knob" id="voice-2-filter-env" aria-label="ENV: 1.8" data-control="filter-env" data-value="1.8">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="38.1" y1="20.5" x2="42.8" y2="11.7"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-label">ENV</span>
+                            <span class="parameter-value" id="voice-2-filter-env-value">1.8</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="panel envelope" id="voice-2-envelope" role="group" aria-labelledby="voice-2-envelope-title">
+                    <h2 class="panel-title" id="voice-2-envelope-title">ENVELOPE</h2>
+                    <div class="envelope-mode" id="voice-2-envelope-mode" role="group" aria-label="Envelope mode">
+                        <input class="choice-input mode-ad" type="radio" name="voice-2-envelope-mode" id="voice-2-envelope-ad" value="ad">
+                        <label class="switch" for="voice-2-envelope-ad">AD</label>
+                        <input class="choice-input mode-ar" type="radio" name="voice-2-envelope-mode" id="voice-2-envelope-ar" value="ar" checked>
+                        <label class="switch" for="voice-2-envelope-ar">AR</label>
+                        <div class="parameter envelope-tail">
+                            <button type="button" class="knob knob-medium is-envelope-active" id="voice-2-envelope-decay-release" aria-label="DECAY / RELEASE: 0.5s" data-control="envelope-decay-release" data-value="0.5">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="35.1" y1="19.4" x2="37.6" y2="9.7"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-label tail-decay">DECAY</span>
+                            <span class="parameter-label tail-release">RELEASE</span>
+                            <span class="parameter-value" id="voice-2-envelope-decay-release-value">0.5s</span>
+                        </div>
+                    </div>
+                    <div class="parameter envelope-attack">
+                        <button type="button" class="knob knob-medium" id="voice-2-envelope-attack" aria-label="ATTACK: 0.35s" data-control="envelope-attack" data-value="0.35">
+                            <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                <line class="knob-indicator" x1="21.4" y1="24.5" x2="13.2" y2="18.8"/>
+                                <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                            </svg>
+                        </button>
+                        <span class="parameter-label">ATTACK</span>
+                        <span class="parameter-value" id="voice-2-envelope-attack-value">0.35s</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="voice voice-3" id="voice-3" role="group" aria-label="Voice 3">
+                <div class="panel oscillator" id="voice-3-osc" role="group" aria-labelledby="voice-3-osc-title">
+                    <h2 class="panel-title" id="voice-3-osc-title">VOICE 3 · OSCILLATOR</h2>
+                    <div class="waveform" id="voice-3-osc-waveform" role="group" aria-label="Oscillator waveform">
+                        <input class="choice-input waveform-open" type="checkbox" id="voice-3-osc-waveform-open" aria-label="Show waveform choices">
+                        <input class="choice-input wave-triangle" type="radio" name="voice-3-waveform" id="voice-3-wave-triangle" value="triangle" aria-label="Triangle">
+                        <input class="choice-input wave-saw" type="radio" name="voice-3-waveform" id="voice-3-wave-saw" value="sawtooth" aria-label="Sawtooth">
+                        <input class="choice-input wave-sine" type="radio" name="voice-3-waveform" id="voice-3-wave-sine" value="sine" aria-label="Sine" checked>
+                        <input class="choice-input wave-square" type="radio" name="voice-3-waveform" id="voice-3-wave-square" value="square" aria-label="Square">
+                        <label for="voice-3-osc-waveform-open" class="waveform-toggle">
+                            <svg class="wave-preview triangle" width="38" height="31" viewBox="0 0 42 28" aria-hidden="true"><path class="wave-line" d="M3 23L13 5 25 23 37 5"/></svg>
+                            <svg class="wave-preview saw" width="38" height="31" viewBox="0 0 42 28" aria-hidden="true"><path class="wave-line" d="M3 23L16 5V23L37 5"/></svg>
+                            <svg class="wave-preview sine" width="38" height="31" viewBox="0 0 42 28" aria-hidden="true"><path class="wave-line" d="M3 15C9 1 15 1 22 15S35 29 39 15"/></svg>
+                            <svg class="wave-preview square" width="38" height="31" viewBox="0 0 42 28" aria-hidden="true"><path class="wave-line" d="M3 23V5H20V23H37"/></svg>
+                        </label>
+                        <span class="parameter-label wave-name triangle">TRIANGLE</span>
+                        <span class="parameter-label wave-name saw">SAW</span>
+                        <span class="parameter-label wave-name sine">SINE</span>
+                        <span class="parameter-label wave-name square">SQUARE</span>
+                        <div class="waveform-options">
+                            <label for="voice-3-wave-triangle" class="waveform-option triangle" title="Triangle"><svg width="36" height="27" viewBox="0 0 42 28" aria-hidden="true"><path class="wave-line" d="M3 23L13 5 25 23 37 5"/></svg></label>
+                            <label for="voice-3-wave-saw" class="waveform-option saw" title="Sawtooth"><svg width="36" height="27" viewBox="0 0 42 28" aria-hidden="true"><path class="wave-line" d="M3 23L16 5V23L37 5"/></svg></label>
+                            <label for="voice-3-wave-sine" class="waveform-option sine" title="Sine"><svg width="36" height="27" viewBox="0 0 42 28" aria-hidden="true"><path class="wave-line" d="M3 15C9 1 15 1 22 15S35 29 39 15"/></svg></label>
+                            <label for="voice-3-wave-square" class="waveform-option square" title="Square"><svg width="36" height="27" viewBox="0 0 42 28" aria-hidden="true"><path class="wave-line" d="M3 23V5H20V23H37"/></svg></label>
+                        </div>
+                    </div>
+                    <div class="parameter osc-tune">
+                        <button type="button" class="knob" id="voice-3-osc-tune" aria-label="TUNE: −24" data-control="osc-tune" data-value="-24">
+                            <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                <line class="knob-indicator" x1="32.0" y1="19.0" x2="32.0" y2="9.0"/>
+                                <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                            </svg>
+                        </button>
+                        <span class="parameter-label">TUNE</span>
+                        <span class="parameter-value" id="voice-3-osc-tune-value">−24</span>
+                    </div>
+                    <div class="parameter osc-voices">
+                        <button type="button" class="knob" id="voice-3-osc-voices" aria-label="VOICES: 1" data-control="osc-voices" data-value="1">
+                            <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                <line class="knob-indicator" x1="19.0" y1="32.0" x2="9.0" y2="32.0"/>
+                                <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                            </svg>
+                        </button>
+                        <span class="parameter-label">VOICES</span>
+                        <span class="parameter-value" id="voice-3-osc-voices-value">1</span>
+                    </div>
+                    <div class="parameter osc-detune">
+                        <button type="button" class="knob" id="voice-3-osc-detune" aria-label="DETUNE: 0.00" data-control="osc-detune" data-value="0.00">
+                            <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                <line class="knob-indicator" x1="22.8" y1="22.8" x2="15.7" y2="15.7"/>
+                                <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                            </svg>
+                        </button>
+                        <span class="parameter-label">DETUNE</span>
+                        <span class="parameter-value" id="voice-3-osc-detune-value">0.00</span>
+                    </div>
+                    <div class="osc-gate"><button type="button" class="switch is-on" id="voice-3-osc-gate" aria-label="Oscillator gate" aria-pressed="true">ON</button><span class="parameter-label">GATE</span></div>
+                </div>
+                <div class="panel modulation" id="voice-3-modulation">
+                    <div id="voice-3-lfo" role="group" aria-labelledby="voice-3-lfo-title">
+                        <h2 class="panel-title" id="voice-3-lfo-title">LFO</h2>
+                        <div class="parameter lfo-rate">
+                            <button type="button" class="knob" id="voice-3-lfo-rate" aria-label="RATE: 1.2Hz" data-control="lfo-rate" data-value="1.2">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="20.0" y1="26.9" x2="10.8" y2="23.0"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-label">RATE</span>
+                            <span class="parameter-value" id="voice-3-lfo-rate-value">1.2Hz</span>
+                        </div>
+                        <div class="parameter lfo-depth">
+                            <button type="button" class="knob is-lfo-positive" id="voice-3-lfo-depth" aria-label="DEPTH: 0.40" data-control="lfo-depth" data-value="0.40">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="23.8" y1="21.9" x2="17.5" y2="14.1"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-label">DEPTH</span>
+                            <span class="parameter-value" id="voice-3-lfo-depth-value">0.40</span>
+                        </div>
+                    </div>
+                    <div class="filter-section" id="voice-3-filter" role="group" aria-labelledby="voice-3-filter-title">
+                        <span class="filter-divider"></span>
+                        <h2 class="panel-title" id="voice-3-filter-title">FILTER</h2>
+                        <div class="filter-type select-shell">
+                            <select id="voice-3-filter-type" aria-label="Filter type"><option selected>LP12</option></select>
+                            <svg class="select-arrow" width="7" height="7" viewBox="0 0 7 7" aria-hidden="true"><path d="M1 2l2.5 2.5L6 2" fill="none" stroke="#cdb686"/></svg>
+                        </div>
+                        <div class="parameter filter-cutoff">
+                            <button type="button" class="knob is-cutoff-modulated" id="voice-3-filter-cutoff" aria-label="CUTOFF: 1200" data-control="filter-cutoff" data-value="1200">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="29.1" y1="19.3" x2="26.8" y2="9.6"/>
+                                    <path class="knob-ring" d="M8 50A29.5 29.5 0 0 1 4 19"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-label">CUTOFF</span>
+                            <span class="parameter-value" id="voice-3-filter-cutoff-value">1200</span>
+                        </div>
+                        <div class="parameter filter-resonance">
+                            <button type="button" class="knob" id="voice-3-filter-resonance" aria-label="RES: 0.7" data-control="filter-resonance" data-value="0.7">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="36.0" y1="19.6" x2="39.1" y2="10.1"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-label">RES</span>
+                            <span class="parameter-value" id="voice-3-filter-resonance-value">0.7</span>
+                        </div>
+                        <div class="parameter filter-env">
+                            <button type="button" class="knob" id="voice-3-filter-env" aria-label="ENV: 0.6" data-control="filter-env" data-value="0.6">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="38.1" y1="20.5" x2="42.8" y2="11.7"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-label">ENV</span>
+                            <span class="parameter-value" id="voice-3-filter-env-value">0.6</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="panel envelope" id="voice-3-envelope" role="group" aria-labelledby="voice-3-envelope-title">
+                    <h2 class="panel-title" id="voice-3-envelope-title">ENVELOPE</h2>
+                    <div class="envelope-mode" id="voice-3-envelope-mode" role="group" aria-label="Envelope mode">
+                        <input class="choice-input mode-ad" type="radio" name="voice-3-envelope-mode" id="voice-3-envelope-ad" value="ad" checked>
+                        <label class="switch" for="voice-3-envelope-ad">AD</label>
+                        <input class="choice-input mode-ar" type="radio" name="voice-3-envelope-mode" id="voice-3-envelope-ar" value="ar">
+                        <label class="switch" for="voice-3-envelope-ar">AR</label>
+                        <div class="parameter envelope-tail">
+                            <button type="button" class="knob knob-medium" id="voice-3-envelope-decay-release" aria-label="DECAY / RELEASE: 0.12s" data-control="envelope-decay-release" data-value="0.12">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="35.1" y1="19.4" x2="37.6" y2="9.7"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-label tail-decay">DECAY</span>
+                            <span class="parameter-label tail-release">RELEASE</span>
+                            <span class="parameter-value" id="voice-3-envelope-decay-release-value">0.12s</span>
+                        </div>
+                    </div>
+                    <div class="parameter envelope-attack">
+                        <button type="button" class="knob knob-medium" id="voice-3-envelope-attack" aria-label="ATTACK: 0.005s" data-control="envelope-attack" data-value="0.005">
+                            <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                <line class="knob-indicator" x1="21.4" y1="24.5" x2="13.2" y2="18.8"/>
+                                <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                            </svg>
+                        </button>
+                        <span class="parameter-label">ATTACK</span>
+                        <span class="parameter-value" id="voice-3-envelope-attack-value">0.005s</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="voice voice-4" id="voice-4" role="group" aria-label="Voice 4">
+                <div class="panel oscillator" id="voice-4-osc" role="group" aria-labelledby="voice-4-osc-title">
+                    <h2 class="panel-title" id="voice-4-osc-title">VOICE 4 · OSCILLATOR</h2>
+                    <div class="waveform" id="voice-4-osc-waveform" role="group" aria-label="Oscillator waveform">
+                        <input class="choice-input waveform-open" type="checkbox" id="voice-4-osc-waveform-open" aria-label="Show waveform choices">
+                        <input class="choice-input wave-triangle" type="radio" name="voice-4-waveform" id="voice-4-wave-triangle" value="triangle" aria-label="Triangle">
+                        <input class="choice-input wave-saw" type="radio" name="voice-4-waveform" id="voice-4-wave-saw" value="sawtooth" aria-label="Sawtooth">
+                        <input class="choice-input wave-sine" type="radio" name="voice-4-waveform" id="voice-4-wave-sine" value="sine" aria-label="Sine">
+                        <input class="choice-input wave-square" type="radio" name="voice-4-waveform" id="voice-4-wave-square" value="square" aria-label="Square" checked>
+                        <label for="voice-4-osc-waveform-open" class="waveform-toggle">
+                            <svg class="wave-preview triangle" width="38" height="31" viewBox="0 0 42 28" aria-hidden="true"><path class="wave-line" d="M3 23L13 5 25 23 37 5"/></svg>
+                            <svg class="wave-preview saw" width="38" height="31" viewBox="0 0 42 28" aria-hidden="true"><path class="wave-line" d="M3 23L16 5V23L37 5"/></svg>
+                            <svg class="wave-preview sine" width="38" height="31" viewBox="0 0 42 28" aria-hidden="true"><path class="wave-line" d="M3 15C9 1 15 1 22 15S35 29 39 15"/></svg>
+                            <svg class="wave-preview square" width="38" height="31" viewBox="0 0 42 28" aria-hidden="true"><path class="wave-line" d="M3 23V5H20V23H37"/></svg>
+                        </label>
+                        <span class="parameter-label wave-name triangle">TRIANGLE</span>
+                        <span class="parameter-label wave-name saw">SAW</span>
+                        <span class="parameter-label wave-name sine">SINE</span>
+                        <span class="parameter-label wave-name square">SQUARE</span>
+                        <div class="waveform-options">
+                            <label for="voice-4-wave-triangle" class="waveform-option triangle" title="Triangle"><svg width="36" height="27" viewBox="0 0 42 28" aria-hidden="true"><path class="wave-line" d="M3 23L13 5 25 23 37 5"/></svg></label>
+                            <label for="voice-4-wave-saw" class="waveform-option saw" title="Sawtooth"><svg width="36" height="27" viewBox="0 0 42 28" aria-hidden="true"><path class="wave-line" d="M3 23L16 5V23L37 5"/></svg></label>
+                            <label for="voice-4-wave-sine" class="waveform-option sine" title="Sine"><svg width="36" height="27" viewBox="0 0 42 28" aria-hidden="true"><path class="wave-line" d="M3 15C9 1 15 1 22 15S35 29 39 15"/></svg></label>
+                            <label for="voice-4-wave-square" class="waveform-option square" title="Square"><svg width="36" height="27" viewBox="0 0 42 28" aria-hidden="true"><path class="wave-line" d="M3 23V5H20V23H37"/></svg></label>
+                        </div>
+                    </div>
+                    <div class="parameter osc-tune">
+                        <button type="button" class="knob" id="voice-4-osc-tune" aria-label="TUNE: 0" data-control="osc-tune" data-value="0">
+                            <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                <line class="knob-indicator" x1="32.0" y1="19.0" x2="32.0" y2="9.0"/>
+                                <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                            </svg>
+                        </button>
+                        <span class="parameter-label">TUNE</span>
+                        <span class="parameter-value" id="voice-4-osc-tune-value">0</span>
+                    </div>
+                    <div class="parameter osc-voices">
+                        <button type="button" class="knob" id="voice-4-osc-voices" aria-label="VOICES: 2" data-control="osc-voices" data-value="2">
+                            <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                <line class="knob-indicator" x1="38.7" y1="20.9" x2="43.8" y2="12.3"/>
+                                <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                            </svg>
+                        </button>
+                        <span class="parameter-label">VOICES</span>
+                        <span class="parameter-value" id="voice-4-osc-voices-value">2</span>
+                    </div>
+                    <div class="parameter osc-detune">
+                        <button type="button" class="knob" id="voice-4-osc-detune" aria-label="DETUNE: 0.12" data-control="osc-detune" data-value="0.12">
+                            <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                <line class="knob-indicator" x1="26.5" y1="20.2" x2="22.3" y2="11.2"/>
+                                <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                            </svg>
+                        </button>
+                        <span class="parameter-label">DETUNE</span>
+                        <span class="parameter-value" id="voice-4-osc-detune-value">0.12</span>
+                    </div>
+                    <div class="osc-gate"><button type="button" class="switch is-on" id="voice-4-osc-gate" aria-label="Oscillator gate" aria-pressed="true">ON</button><span class="parameter-label">GATE</span></div>
+                </div>
+                <div class="panel modulation" id="voice-4-modulation">
+                    <div id="voice-4-lfo" role="group" aria-labelledby="voice-4-lfo-title">
+                        <h2 class="panel-title" id="voice-4-lfo-title">LFO</h2>
+                        <div class="parameter lfo-rate">
+                            <button type="button" class="knob" id="voice-4-lfo-rate" aria-label="RATE: 0.41Hz" data-control="lfo-rate" data-value="0.41">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="20.0" y1="26.9" x2="10.8" y2="23.0"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-label">RATE</span>
+                            <span class="parameter-value" id="voice-4-lfo-rate-value">0.41Hz</span>
+                        </div>
+                        <div class="parameter lfo-depth">
+                            <button type="button" class="knob is-lfo-negative" id="voice-4-lfo-depth" aria-label="DEPTH: 0.18" data-control="lfo-depth" data-value="0.18">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="23.8" y1="21.9" x2="17.5" y2="14.1"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-label">DEPTH</span>
+                            <span class="parameter-value" id="voice-4-lfo-depth-value">0.18</span>
+                        </div>
+                    </div>
+                    <div class="filter-section" id="voice-4-filter" role="group" aria-labelledby="voice-4-filter-title">
+                        <span class="filter-divider"></span>
+                        <h2 class="panel-title" id="voice-4-filter-title">FILTER</h2>
+                        <div class="filter-type select-shell">
+                            <select id="voice-4-filter-type" aria-label="Filter type"><option selected>LP12</option></select>
+                            <svg class="select-arrow" width="7" height="7" viewBox="0 0 7 7" aria-hidden="true"><path d="M1 2l2.5 2.5L6 2" fill="none" stroke="#cdb686"/></svg>
+                        </div>
+                        <div class="parameter filter-cutoff">
+                            <button type="button" class="knob is-cutoff-modulated" id="voice-4-filter-cutoff" aria-label="CUTOFF: 1500" data-control="filter-cutoff" data-value="1500">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="29.1" y1="19.3" x2="26.8" y2="9.6"/>
+                                    <path class="knob-ring" d="M9 51A29.5 29.5 0 0 1 60 17"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-label">CUTOFF</span>
+                            <span class="parameter-value" id="voice-4-filter-cutoff-value">1500</span>
+                        </div>
+                        <div class="parameter filter-resonance">
+                            <button type="button" class="knob" id="voice-4-filter-resonance" aria-label="RES: 1.8" data-control="filter-resonance" data-value="1.8">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="36.0" y1="19.6" x2="39.1" y2="10.1"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-label">RES</span>
+                            <span class="parameter-value" id="voice-4-filter-resonance-value">1.8</span>
+                        </div>
+                        <div class="parameter filter-env">
+                            <button type="button" class="knob" id="voice-4-filter-env" aria-label="ENV: 1.2" data-control="filter-env" data-value="1.2">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="38.1" y1="20.5" x2="42.8" y2="11.7"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-label">ENV</span>
+                            <span class="parameter-value" id="voice-4-filter-env-value">1.2</span>
+                        </div>
+                    </div>
+                </div>
+                <div class="panel envelope" id="voice-4-envelope" role="group" aria-labelledby="voice-4-envelope-title">
+                    <h2 class="panel-title" id="voice-4-envelope-title">ENVELOPE</h2>
+                    <div class="envelope-mode" id="voice-4-envelope-mode" role="group" aria-label="Envelope mode">
+                        <input class="choice-input mode-ad" type="radio" name="voice-4-envelope-mode" id="voice-4-envelope-ad" value="ad">
+                        <label class="switch" for="voice-4-envelope-ad">AD</label>
+                        <input class="choice-input mode-ar" type="radio" name="voice-4-envelope-mode" id="voice-4-envelope-ar" value="ar" checked>
+                        <label class="switch" for="voice-4-envelope-ar">AR</label>
+                        <div class="parameter envelope-tail">
+                            <button type="button" class="knob knob-medium is-envelope-active" id="voice-4-envelope-decay-release" aria-label="DECAY / RELEASE: 0.3s" data-control="envelope-decay-release" data-value="0.3">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="35.1" y1="19.4" x2="37.6" y2="9.7"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-label tail-decay">DECAY</span>
+                            <span class="parameter-label tail-release">RELEASE</span>
+                            <span class="parameter-value" id="voice-4-envelope-decay-release-value">0.3s</span>
+                        </div>
+                    </div>
+                    <div class="parameter envelope-attack">
+                        <button type="button" class="knob knob-medium" id="voice-4-envelope-attack" aria-label="ATTACK: 0.2s" data-control="envelope-attack" data-value="0.2">
+                            <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                <line class="knob-indicator" x1="21.4" y1="24.5" x2="13.2" y2="18.8"/>
+                                <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                            </svg>
+                        </button>
+                        <span class="parameter-label">ATTACK</span>
+                        <span class="parameter-value" id="voice-4-envelope-attack-value">0.2s</span>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel sequencer sequencer-1" id="seq-1" role="group" aria-labelledby="seq-1-title">
+                <h2 class="panel-title" id="seq-1-title">SEQ 1</h2>
+                <div class="sequencer-settings">
+                    <button type="button" class="parameter-display" id="seq-1-bpm" data-control="bpm" data-value="108"><span class="parameter-label">BPM</span><span class="parameter-value" id="seq-1-bpm-value">108</span></button>
+                    <div class="parameter-display"><span class="parameter-label">STEPS</span><span class="parameter-value" id="seq-1-steps-value">8</span><select class="parameter-select" id="seq-1-steps" data-control="steps" data-value="8" aria-label="STEPS"><option selected>8</option></select></div>
+                    <div class="parameter-display"><span class="parameter-label">BEATS</span><span class="parameter-value" id="seq-1-beats-value">2</span><select class="parameter-select" id="seq-1-beats" data-control="beats" data-value="2" aria-label="BEATS"><option selected>2</option></select></div>
+                    <div class="parameter-display"><span class="parameter-label">OCTAVE</span><span class="parameter-value" id="seq-1-octave-value">4</span><select class="parameter-select" id="seq-1-octave" data-control="octave" data-value="4" aria-label="OCTAVE"><option selected>4</option></select></div>
+                </div>
+                <div class="step-row">
+                    <div class="step" id="seq-1-step-1" role="group" aria-label="Step 1">
+                        <div class="step-pitch">
+                            <button type="button" class="knob" id="seq-1-step-1-pitch" aria-label="Pitch: D4" data-control="pitch" data-value="-7">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="19.2" y1="29.5" x2="9.4" y2="27.5"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-1-step-1-pitch-value">D4</span>
+                        </div>
+                        <div class="step-gate">
+                            <button type="button" class="knob" id="seq-1-step-1-gate" aria-label="Gate: 50%" data-control="gate" data-value="0.5">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="32.0" y1="19.0" x2="32.0" y2="9.0"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-1-step-1-gate-value">50%</span>
+                        </div>
+                    </div>
+                    <div class="step" id="seq-1-step-2" role="group" aria-label="Step 2">
+                        <div class="step-pitch">
+                            <button type="button" class="knob" id="seq-1-step-2-pitch" aria-label="Pitch: A4" data-control="pitch" data-value="0">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="32.0" y1="19.0" x2="32.0" y2="9.0"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-1-step-2-pitch-value">A4</span>
+                        </div>
+                        <div class="step-gate">
+                            <button type="button" class="knob" id="seq-1-step-2-gate" aria-label="Gate: 75%" data-control="gate" data-value="0.75">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="44.0" y1="27.0" x2="53.2" y2="23.2"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-1-step-2-gate-value">75%</span>
+                        </div>
+                    </div>
+                    <div class="step is-disabled" id="seq-1-step-3" role="group" aria-label="Step 3">
+                        <div class="step-pitch">
+                            <button type="button" class="knob is-disabled" id="seq-1-step-3-pitch" aria-label="Pitch: F4" data-control="pitch" data-value="-4">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="22.8" y1="22.8" x2="15.7" y2="15.7"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-1-step-3-pitch-value">F4</span>
+                        </div>
+                        <div class="step-gate">
+                            <button type="button" class="knob is-disabled" id="seq-1-step-3-gate" aria-label="Gate: OFF" data-control="gate" data-value="0">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="26.5" y1="43.8" x2="22.3" y2="52.8"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-1-step-3-gate-value">OFF</span>
+                        </div>
+                    </div>
+                    <div class="step" id="seq-1-step-4" role="group" aria-label="Step 4">
+                        <div class="step-pitch">
+                            <button type="button" class="knob" id="seq-1-step-4-pitch" aria-label="Pitch: C5" data-control="pitch" data-value="3">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="39.2" y1="21.2" x2="44.8" y2="12.9"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-1-step-4-pitch-value">C5</span>
+                        </div>
+                        <div class="step-gate">
+                            <button type="button" class="knob" id="seq-1-step-4-gate" aria-label="Gate: 40%" data-control="gate" data-value="0.4">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="26.1" y1="20.4" x2="21.6" y2="11.5"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-1-step-4-gate-value">40%</span>
+                        </div>
+                    </div>
+                    <div class="step" id="seq-1-step-5" role="group" aria-label="Step 5">
+                        <div class="step-pitch">
+                            <button type="button" class="knob" id="seq-1-step-5-pitch" aria-label="Pitch: E4" data-control="pitch" data-value="-5">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="21.2" y1="24.8" x2="12.9" y2="19.2"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-1-step-5-pitch-value">E4</span>
+                        </div>
+                        <div class="step-gate">
+                            <button type="button" class="knob" id="seq-1-step-5-gate" aria-label="Gate: 60%" data-control="gate" data-value="0.6">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="37.9" y1="20.4" x2="42.4" y2="11.5"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-1-step-5-gate-value">60%</span>
+                        </div>
+                    </div>
+                    <div class="step" id="seq-1-step-6" role="group" aria-label="Step 6">
+                        <div class="step-pitch">
+                            <button type="button" class="knob" id="seq-1-step-6-pitch" aria-label="Pitch: G4" data-control="pitch" data-value="-2">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="27.0" y1="20.0" x2="23.2" y2="10.8"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-1-step-6-pitch-value">G4</span>
+                        </div>
+                        <div class="step-gate">
+                            <button type="button" class="knob" id="seq-1-step-6-gate" aria-label="Gate: 80%" data-control="gate" data-value="0.8">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="44.8" y1="30.0" x2="54.7" y2="28.4"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-1-step-6-gate-value">80%</span>
+                        </div>
+                    </div>
+                    <div class="step is-disabled" id="seq-1-step-7" role="group" aria-label="Step 7">
+                        <div class="step-pitch">
+                            <button type="button" class="knob is-disabled" id="seq-1-step-7-pitch" aria-label="Pitch: A4" data-control="pitch" data-value="0">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="32.0" y1="19.0" x2="32.0" y2="9.0"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-1-step-7-pitch-value">A4</span>
+                        </div>
+                        <div class="step-gate">
+                            <button type="button" class="knob is-disabled" id="seq-1-step-7-gate" aria-label="Gate: OFF" data-control="gate" data-value="0">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="26.5" y1="43.8" x2="22.3" y2="52.8"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-1-step-7-gate-value">OFF</span>
+                        </div>
+                    </div>
+                    <div class="step is-current is-triggered" id="seq-1-step-8" role="group" aria-label="Step 8">
+                        <div class="step-pitch">
+                            <button type="button" class="knob" id="seq-1-step-8-pitch" aria-label="Pitch: D5" data-control="pitch" data-value="5">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="42.8" y1="24.8" x2="51.1" y2="19.2"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-1-step-8-pitch-value">D5</span>
+                        </div>
+                        <div class="step-gate">
+                            <button type="button" class="knob" id="seq-1-step-8-gate" aria-label="Gate: 50%" data-control="gate" data-value="0.5">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="32.0" y1="19.0" x2="32.0" y2="9.0"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-1-step-8-gate-value">50%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel sequencer sequencer-2" id="seq-2" role="group" aria-labelledby="seq-2-title">
+                <h2 class="panel-title" id="seq-2-title">SEQ 2</h2>
+                <div class="sequencer-settings">
+                    <button type="button" class="parameter-display" id="seq-2-bpm" data-control="bpm" data-value="108"><span class="parameter-label">BPM</span><span class="parameter-value" id="seq-2-bpm-value">108</span></button>
+                    <div class="parameter-display"><span class="parameter-label">STEPS</span><span class="parameter-value" id="seq-2-steps-value">5</span><select class="parameter-select" id="seq-2-steps" data-control="steps" data-value="5" aria-label="STEPS"><option selected>5</option></select></div>
+                    <div class="parameter-display"><span class="parameter-label">BEATS</span><span class="parameter-value" id="seq-2-beats-value">5</span><select class="parameter-select" id="seq-2-beats" data-control="beats" data-value="5" aria-label="BEATS"><option selected>5</option></select></div>
+                    <div class="parameter-display"><span class="parameter-label">OCTAVE</span><span class="parameter-value" id="seq-2-octave-value">3</span><select class="parameter-select" id="seq-2-octave" data-control="octave" data-value="3" aria-label="OCTAVE"><option selected>3</option></select></div>
+                </div>
+                <div class="step-row">
+                    <div class="step" id="seq-2-step-1" role="group" aria-label="Step 1">
+                        <div class="step-pitch">
+                            <button type="button" class="knob" id="seq-2-step-1-pitch" aria-label="Pitch: D3" data-control="pitch" data-value="-7">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="19.2" y1="29.5" x2="9.4" y2="27.5"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-2-step-1-pitch-value">D3</span>
+                        </div>
+                        <div class="step-gate">
+                            <button type="button" class="knob" id="seq-2-step-1-gate" aria-label="Gate: 85%" data-control="gate" data-value="0.85">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="45.0" y1="33.0" x2="54.9" y2="33.8"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-2-step-1-gate-value">85%</span>
+                        </div>
+                    </div>
+                    <div class="step" id="seq-2-step-2" role="group" aria-label="Step 2">
+                        <div class="step-pitch">
+                            <button type="button" class="knob" id="seq-2-step-2-pitch" aria-label="Pitch: F3" data-control="pitch" data-value="-4">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="22.8" y1="22.8" x2="15.7" y2="15.7"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-2-step-2-pitch-value">F3</span>
+                        </div>
+                        <div class="step-gate">
+                            <button type="button" class="knob" id="seq-2-step-2-gate" aria-label="Gate: 65%" data-control="gate" data-value="0.65">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="40.4" y1="22.1" x2="46.9" y2="14.5"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-2-step-2-gate-value">65%</span>
+                        </div>
+                    </div>
+                    <div class="step is-current is-triggered" id="seq-2-step-3" role="group" aria-label="Step 3">
+                        <div class="step-pitch">
+                            <button type="button" class="knob" id="seq-2-step-3-pitch" aria-label="Pitch: A3" data-control="pitch" data-value="0">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="32.0" y1="19.0" x2="32.0" y2="9.0"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-2-step-3-pitch-value">A3</span>
+                        </div>
+                        <div class="step-gate">
+                            <button type="button" class="knob" id="seq-2-step-3-gate" aria-label="Gate: 90%" data-control="gate" data-value="0.9">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="44.4" y1="36.0" x2="53.9" y2="39.1"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-2-step-3-gate-value">90%</span>
+                        </div>
+                    </div>
+                    <div class="step" id="seq-2-step-4" role="group" aria-label="Step 4">
+                        <div class="step-pitch">
+                            <button type="button" class="knob" id="seq-2-step-4-pitch" aria-label="Pitch: C4" data-control="pitch" data-value="3">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="39.2" y1="21.2" x2="44.8" y2="12.9"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-2-step-4-pitch-value">C4</span>
+                        </div>
+                        <div class="step-gate">
+                            <button type="button" class="knob" id="seq-2-step-4-gate" aria-label="Gate: 70%" data-control="gate" data-value="0.7">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="42.5" y1="24.4" x2="50.6" y2="18.5"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-2-step-4-gate-value">70%</span>
+                        </div>
+                    </div>
+                    <div class="step" id="seq-2-step-5" role="group" aria-label="Step 5">
+                        <div class="step-pitch">
+                            <button type="button" class="knob" id="seq-2-step-5-pitch" aria-label="Pitch: G3" data-control="pitch" data-value="-2">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="27.0" y1="20.0" x2="23.2" y2="10.8"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-2-step-5-pitch-value">G3</span>
+                        </div>
+                        <div class="step-gate">
+                            <button type="button" class="knob" id="seq-2-step-5-gate" aria-label="Gate: 50%" data-control="gate" data-value="0.5">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="32.0" y1="19.0" x2="32.0" y2="9.0"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-2-step-5-gate-value">50%</span>
+                        </div>
+                    </div>
+                    <div class="step is-outside" id="seq-2-step-6" role="group" aria-label="Step 6">
+                        <div class="step-pitch">
+                            <button type="button" class="knob" id="seq-2-step-6-pitch" aria-label="Pitch: A3" data-control="pitch" data-value="0">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="32.0" y1="19.0" x2="32.0" y2="9.0"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-2-step-6-pitch-value">A3</span>
+                        </div>
+                        <div class="step-gate">
+                            <button type="button" class="knob" id="seq-2-step-6-gate" aria-label="Gate: 50%" data-control="gate" data-value="0.5">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="32.0" y1="19.0" x2="32.0" y2="9.0"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-2-step-6-gate-value">50%</span>
+                        </div>
+                    </div>
+                    <div class="step is-outside" id="seq-2-step-7" role="group" aria-label="Step 7">
+                        <div class="step-pitch">
+                            <button type="button" class="knob" id="seq-2-step-7-pitch" aria-label="Pitch: D4" data-control="pitch" data-value="5">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="42.8" y1="24.8" x2="51.1" y2="19.2"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-2-step-7-pitch-value">D4</span>
+                        </div>
+                        <div class="step-gate">
+                            <button type="button" class="knob" id="seq-2-step-7-gate" aria-label="Gate: 50%" data-control="gate" data-value="0.5">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="32.0" y1="19.0" x2="32.0" y2="9.0"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-2-step-7-gate-value">50%</span>
+                        </div>
+                    </div>
+                    <div class="step is-outside" id="seq-2-step-8" role="group" aria-label="Step 8">
+                        <div class="step-pitch">
+                            <button type="button" class="knob" id="seq-2-step-8-pitch" aria-label="Pitch: F4" data-control="pitch" data-value="8">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="45.0" y1="32.0" x2="55.0" y2="32.0"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-2-step-8-pitch-value">F4</span>
+                        </div>
+                        <div class="step-gate">
+                            <button type="button" class="knob" id="seq-2-step-8-gate" aria-label="Gate: 50%" data-control="gate" data-value="0.5">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="32.0" y1="19.0" x2="32.0" y2="9.0"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-2-step-8-gate-value">50%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel sequencer sequencer-3" id="seq-3" role="group" aria-labelledby="seq-3-title">
+                <h2 class="panel-title" id="seq-3-title">SEQ 3</h2>
+                <div class="sequencer-settings">
+                    <button type="button" class="parameter-display" id="seq-3-bpm" data-control="bpm" data-value="108"><span class="parameter-label">BPM</span><span class="parameter-value" id="seq-3-bpm-value">108</span></button>
+                    <div class="parameter-display"><span class="parameter-label">STEPS</span><span class="parameter-value" id="seq-3-steps-value">3</span><select class="parameter-select" id="seq-3-steps" data-control="steps" data-value="3" aria-label="STEPS"><option selected>3</option></select></div>
+                    <div class="parameter-display"><span class="parameter-label">BEATS</span><span class="parameter-value" id="seq-3-beats-value">1</span><select class="parameter-select" id="seq-3-beats" data-control="beats" data-value="1" aria-label="BEATS"><option selected>1</option></select></div>
+                    <div class="parameter-display"><span class="parameter-label">OCTAVE</span><span class="parameter-value" id="seq-3-octave-value">2</span><select class="parameter-select" id="seq-3-octave" data-control="octave" data-value="2" aria-label="OCTAVE"><option selected>2</option></select></div>
+                </div>
+                <div class="step-row">
+                    <div class="step" id="seq-3-step-1" role="group" aria-label="Step 1">
+                        <div class="step-pitch">
+                            <button type="button" class="knob" id="seq-3-step-1-pitch" aria-label="Pitch: D2" data-control="pitch" data-value="-7">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="19.2" y1="29.5" x2="9.4" y2="27.5"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-3-step-1-pitch-value">D2</span>
+                        </div>
+                        <div class="step-gate">
+                            <button type="button" class="knob" id="seq-3-step-1-gate" aria-label="Gate: 60%" data-control="gate" data-value="0.6">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="37.9" y1="20.4" x2="42.4" y2="11.5"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-3-step-1-gate-value">60%</span>
+                        </div>
+                    </div>
+                    <div class="step" id="seq-3-step-2" role="group" aria-label="Step 2">
+                        <div class="step-pitch">
+                            <button type="button" class="knob" id="seq-3-step-2-pitch" aria-label="Pitch: A2" data-control="pitch" data-value="0">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="32.0" y1="19.0" x2="32.0" y2="9.0"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-3-step-2-pitch-value">A2</span>
+                        </div>
+                        <div class="step-gate">
+                            <button type="button" class="knob" id="seq-3-step-2-gate" aria-label="Gate: 30%" data-control="gate" data-value="0.3">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="21.5" y1="24.4" x2="13.4" y2="18.5"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-3-step-2-gate-value">30%</span>
+                        </div>
+                    </div>
+                    <div class="step is-current is-triggered" id="seq-3-step-3" role="group" aria-label="Step 3">
+                        <div class="step-pitch">
+                            <button type="button" class="knob" id="seq-3-step-3-pitch" aria-label="Pitch: D3" data-control="pitch" data-value="5">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="42.8" y1="24.8" x2="51.1" y2="19.2"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-3-step-3-pitch-value">D3</span>
+                        </div>
+                        <div class="step-gate">
+                            <button type="button" class="knob" id="seq-3-step-3-gate" aria-label="Gate: 50%" data-control="gate" data-value="0.5">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="32.0" y1="19.0" x2="32.0" y2="9.0"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-3-step-3-gate-value">50%</span>
+                        </div>
+                    </div>
+                    <div class="step is-outside" id="seq-3-step-4" role="group" aria-label="Step 4">
+                        <div class="step-pitch">
+                            <button type="button" class="knob" id="seq-3-step-4-pitch" aria-label="Pitch: F3" data-control="pitch" data-value="8">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="45.0" y1="32.0" x2="55.0" y2="32.0"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-3-step-4-pitch-value">F3</span>
+                        </div>
+                        <div class="step-gate">
+                            <button type="button" class="knob" id="seq-3-step-4-gate" aria-label="Gate: 50%" data-control="gate" data-value="0.5">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="32.0" y1="19.0" x2="32.0" y2="9.0"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-3-step-4-gate-value">50%</span>
+                        </div>
+                    </div>
+                    <div class="step is-outside" id="seq-3-step-5" role="group" aria-label="Step 5">
+                        <div class="step-pitch">
+                            <button type="button" class="knob" id="seq-3-step-5-pitch" aria-label="Pitch: A3" data-control="pitch" data-value="12">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="41.2" y1="41.2" x2="48.3" y2="48.3"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-3-step-5-pitch-value">A3</span>
+                        </div>
+                        <div class="step-gate">
+                            <button type="button" class="knob" id="seq-3-step-5-gate" aria-label="Gate: 50%" data-control="gate" data-value="0.5">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="32.0" y1="19.0" x2="32.0" y2="9.0"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-3-step-5-gate-value">50%</span>
+                        </div>
+                    </div>
+                    <div class="step is-outside" id="seq-3-step-6" role="group" aria-label="Step 6">
+                        <div class="step-pitch">
+                            <button type="button" class="knob" id="seq-3-step-6-pitch" aria-label="Pitch: C3" data-control="pitch" data-value="3">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="39.2" y1="21.2" x2="44.8" y2="12.9"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-3-step-6-pitch-value">C3</span>
+                        </div>
+                        <div class="step-gate">
+                            <button type="button" class="knob" id="seq-3-step-6-gate" aria-label="Gate: 50%" data-control="gate" data-value="0.5">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="32.0" y1="19.0" x2="32.0" y2="9.0"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-3-step-6-gate-value">50%</span>
+                        </div>
+                    </div>
+                    <div class="step is-outside" id="seq-3-step-7" role="group" aria-label="Step 7">
+                        <div class="step-pitch">
+                            <button type="button" class="knob" id="seq-3-step-7-pitch" aria-label="Pitch: D3" data-control="pitch" data-value="5">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="42.8" y1="24.8" x2="51.1" y2="19.2"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-3-step-7-pitch-value">D3</span>
+                        </div>
+                        <div class="step-gate">
+                            <button type="button" class="knob" id="seq-3-step-7-gate" aria-label="Gate: 50%" data-control="gate" data-value="0.5">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="32.0" y1="19.0" x2="32.0" y2="9.0"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-3-step-7-gate-value">50%</span>
+                        </div>
+                    </div>
+                    <div class="step is-outside" id="seq-3-step-8" role="group" aria-label="Step 8">
+                        <div class="step-pitch">
+                            <button type="button" class="knob" id="seq-3-step-8-pitch" aria-label="Pitch: E3" data-control="pitch" data-value="7">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="44.8" y1="29.5" x2="54.6" y2="27.5"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-3-step-8-pitch-value">E3</span>
+                        </div>
+                        <div class="step-gate">
+                            <button type="button" class="knob" id="seq-3-step-8-gate" aria-label="Gate: 50%" data-control="gate" data-value="0.5">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="32.0" y1="19.0" x2="32.0" y2="9.0"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-3-step-8-gate-value">50%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel sequencer sequencer-4" id="seq-4" role="group" aria-labelledby="seq-4-title">
+                <h2 class="panel-title" id="seq-4-title">SEQ 4</h2>
+                <div class="sequencer-settings">
+                    <button type="button" class="parameter-display" id="seq-4-bpm" data-control="bpm" data-value="108"><span class="parameter-label">BPM</span><span class="parameter-value" id="seq-4-bpm-value">108</span></button>
+                    <div class="parameter-display"><span class="parameter-label">STEPS</span><span class="parameter-value" id="seq-4-steps-value">7</span><select class="parameter-select" id="seq-4-steps" data-control="steps" data-value="7" aria-label="STEPS"><option selected>7</option></select></div>
+                    <div class="parameter-display"><span class="parameter-label">BEATS</span><span class="parameter-value" id="seq-4-beats-value">7</span><select class="parameter-select" id="seq-4-beats" data-control="beats" data-value="7" aria-label="BEATS"><option selected>7</option></select></div>
+                    <div class="parameter-display"><span class="parameter-label">OCTAVE</span><span class="parameter-value" id="seq-4-octave-value">4</span><select class="parameter-select" id="seq-4-octave" data-control="octave" data-value="4" aria-label="OCTAVE"><option selected>4</option></select></div>
+                </div>
+                <div class="step-row">
+                    <div class="step is-current is-triggered" id="seq-4-step-1" role="group" aria-label="Step 1">
+                        <div class="step-pitch">
+                            <button type="button" class="knob" id="seq-4-step-1-pitch" aria-label="Pitch: A4" data-control="pitch" data-value="0">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="32.0" y1="19.0" x2="32.0" y2="9.0"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-4-step-1-pitch-value">A4</span>
+                        </div>
+                        <div class="step-gate">
+                            <button type="button" class="knob" id="seq-4-step-1-gate" aria-label="Gate: 80%" data-control="gate" data-value="0.8">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="44.8" y1="30.0" x2="54.7" y2="28.4"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-4-step-1-gate-value">80%</span>
+                        </div>
+                    </div>
+                    <div class="step is-disabled" id="seq-4-step-2" role="group" aria-label="Step 2">
+                        <div class="step-pitch">
+                            <button type="button" class="knob is-disabled" id="seq-4-step-2-pitch" aria-label="Pitch: C5" data-control="pitch" data-value="3">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="39.2" y1="21.2" x2="44.8" y2="12.9"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-4-step-2-pitch-value">C5</span>
+                        </div>
+                        <div class="step-gate">
+                            <button type="button" class="knob is-disabled" id="seq-4-step-2-gate" aria-label="Gate: OFF" data-control="gate" data-value="0">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="26.5" y1="43.8" x2="22.3" y2="52.8"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-4-step-2-gate-value">OFF</span>
+                        </div>
+                    </div>
+                    <div class="step" id="seq-4-step-3" role="group" aria-label="Step 3">
+                        <div class="step-pitch">
+                            <button type="button" class="knob" id="seq-4-step-3-pitch" aria-label="Pitch: D5" data-control="pitch" data-value="5">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="42.8" y1="24.8" x2="51.1" y2="19.2"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-4-step-3-pitch-value">D5</span>
+                        </div>
+                        <div class="step-gate">
+                            <button type="button" class="knob" id="seq-4-step-3-gate" aria-label="Gate: 70%" data-control="gate" data-value="0.7">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="42.5" y1="24.4" x2="50.6" y2="18.5"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-4-step-3-gate-value">70%</span>
+                        </div>
+                    </div>
+                    <div class="step" id="seq-4-step-4" role="group" aria-label="Step 4">
+                        <div class="step-pitch">
+                            <button type="button" class="knob" id="seq-4-step-4-pitch" aria-label="Pitch: E5" data-control="pitch" data-value="7">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="44.8" y1="29.5" x2="54.6" y2="27.5"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-4-step-4-pitch-value">E5</span>
+                        </div>
+                        <div class="step-gate">
+                            <button type="button" class="knob" id="seq-4-step-4-gate" aria-label="Gate: 90%" data-control="gate" data-value="0.9">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="44.4" y1="36.0" x2="53.9" y2="39.1"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-4-step-4-gate-value">90%</span>
+                        </div>
+                    </div>
+                    <div class="step" id="seq-4-step-5" role="group" aria-label="Step 5">
+                        <div class="step-pitch">
+                            <button type="button" class="knob" id="seq-4-step-5-pitch" aria-label="Pitch: F5" data-control="pitch" data-value="8">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="45.0" y1="32.0" x2="55.0" y2="32.0"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-4-step-5-pitch-value">F5</span>
+                        </div>
+                        <div class="step-gate">
+                            <button type="button" class="knob" id="seq-4-step-5-gate" aria-label="Gate: 50%" data-control="gate" data-value="0.5">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="32.0" y1="19.0" x2="32.0" y2="9.0"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-4-step-5-gate-value">50%</span>
+                        </div>
+                    </div>
+                    <div class="step is-disabled" id="seq-4-step-6" role="group" aria-label="Step 6">
+                        <div class="step-pitch">
+                            <button type="button" class="knob is-disabled" id="seq-4-step-6-pitch" aria-label="Pitch: A5" data-control="pitch" data-value="12">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="41.2" y1="41.2" x2="48.3" y2="48.3"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-4-step-6-pitch-value">A5</span>
+                        </div>
+                        <div class="step-gate">
+                            <button type="button" class="knob is-disabled" id="seq-4-step-6-gate" aria-label="Gate: OFF" data-control="gate" data-value="0">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="26.5" y1="43.8" x2="22.3" y2="52.8"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-4-step-6-gate-value">OFF</span>
+                        </div>
+                    </div>
+                    <div class="step" id="seq-4-step-7" role="group" aria-label="Step 7">
+                        <div class="step-pitch">
+                            <button type="button" class="knob" id="seq-4-step-7-pitch" aria-label="Pitch: G5" data-control="pitch" data-value="10">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="44.0" y1="37.0" x2="53.2" y2="40.8"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-4-step-7-pitch-value">G5</span>
+                        </div>
+                        <div class="step-gate">
+                            <button type="button" class="knob" id="seq-4-step-7-gate" aria-label="Gate: 85%" data-control="gate" data-value="0.85">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="45.0" y1="33.0" x2="54.9" y2="33.8"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-4-step-7-gate-value">85%</span>
+                        </div>
+                    </div>
+                    <div class="step is-outside" id="seq-4-step-8" role="group" aria-label="Step 8">
+                        <div class="step-pitch">
+                            <button type="button" class="knob" id="seq-4-step-8-pitch" aria-label="Pitch: D5" data-control="pitch" data-value="5">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="42.8" y1="24.8" x2="51.1" y2="19.2"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-4-step-8-pitch-value">D5</span>
+                        </div>
+                        <div class="step-gate">
+                            <button type="button" class="knob" id="seq-4-step-8-gate" aria-label="Gate: 50%" data-control="gate" data-value="0.5">
+                                <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                                    <circle class="knob-rim" cx="32" cy="32" r="28"/>
+                                    <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                                    <line class="knob-indicator" x1="32.0" y1="19.0" x2="32.0" y2="9.0"/>
+                                    <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                                </svg>
+                            </button>
+                            <span class="parameter-value" id="seq-4-step-8-gate-value">50%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="panel mixer" id="mixer" role="group" aria-labelledby="mixer-title">
+                <h2 class="panel-title" id="mixer-title">MIXER</h2>
+                <div class="mixer-channel mixer-channel-1">
+                    <button type="button" class="fader" id="mixer-channel-1" data-control="fader" data-value="0.60" aria-label="Channel 1 fader">
+                        <span class="fader-track"></span>
+                        <span class="fader-thumb" style="top: 25px"><span class="fader-thumb-line"></span></span>
+                    </button>
+                    <div class="led-meter" id="mixer-channel-1-meter" aria-hidden="true">
+                        <span class="meter-segment"></span>
+                        <span class="meter-segment"></span>
+                        <span class="meter-segment"></span>
+                        <span class="meter-segment"></span>
+                        <span class="meter-segment"></span>
+                        <span class="meter-segment"></span>
+                        <span class="meter-segment"></span>
+                        <span class="meter-segment"></span>
+                        <span class="meter-segment is-active"></span>
+                        <span class="meter-segment is-active"></span>
+                        <span class="meter-segment is-active"></span>
+                        <span class="meter-segment is-active"></span>
+                        <span class="meter-segment is-active"></span>
+                    </div>
+                    <span class="parameter-label">CH 1</span>
+                </div>
+                <div class="mixer-channel mixer-channel-2">
+                    <button type="button" class="fader" id="mixer-channel-2" data-control="fader" data-value="0.40" aria-label="Channel 2 fader">
+                        <span class="fader-track"></span>
+                        <span class="fader-thumb" style="top: 37px"><span class="fader-thumb-line"></span></span>
+                    </button>
+                    <div class="led-meter" id="mixer-channel-2-meter" aria-hidden="true">
+                        <span class="meter-segment"></span>
+                        <span class="meter-segment"></span>
+                        <span class="meter-segment"></span>
+                        <span class="meter-segment"></span>
+                        <span class="meter-segment"></span>
+                        <span class="meter-segment"></span>
+                        <span class="meter-segment"></span>
+                        <span class="meter-segment"></span>
+                        <span class="meter-segment is-active"></span>
+                        <span class="meter-segment is-active"></span>
+                        <span class="meter-segment is-active"></span>
+                        <span class="meter-segment is-active"></span>
+                        <span class="meter-segment is-active"></span>
+                    </div>
+                    <span class="parameter-label">CH 2</span>
+                </div>
+                <div class="mixer-channel mixer-channel-3">
+                    <button type="button" class="fader" id="mixer-channel-3" data-control="fader" data-value="0.50" aria-label="Channel 3 fader">
+                        <span class="fader-track"></span>
+                        <span class="fader-thumb" style="top: 31px"><span class="fader-thumb-line"></span></span>
+                    </button>
+                    <div class="led-meter" id="mixer-channel-3-meter" aria-hidden="true">
+                        <span class="meter-segment"></span>
+                        <span class="meter-segment"></span>
+                        <span class="meter-segment"></span>
+                        <span class="meter-segment"></span>
+                        <span class="meter-segment"></span>
+                        <span class="meter-segment"></span>
+                        <span class="meter-segment"></span>
+                        <span class="meter-segment"></span>
+                        <span class="meter-segment"></span>
+                        <span class="meter-segment"></span>
+                        <span class="meter-segment"></span>
+                        <span class="meter-segment"></span>
+                        <span class="meter-segment"></span>
+                    </div>
+                    <span class="parameter-label">CH 3</span>
+                </div>
+                <div class="mixer-channel mixer-channel-4">
+                    <button type="button" class="fader" id="mixer-channel-4" data-control="fader" data-value="0.31" aria-label="Channel 4 fader">
+                        <span class="fader-track"></span>
+                        <span class="fader-thumb" style="top: 43px"><span class="fader-thumb-line"></span></span>
+                    </button>
+                    <div class="led-meter" id="mixer-channel-4-meter" aria-hidden="true">
+                        <span class="meter-segment"></span>
+                        <span class="meter-segment"></span>
+                        <span class="meter-segment"></span>
+                        <span class="meter-segment"></span>
+                        <span class="meter-segment"></span>
+                        <span class="meter-segment"></span>
+                        <span class="meter-segment"></span>
+                        <span class="meter-segment"></span>
+                        <span class="meter-segment"></span>
+                        <span class="meter-segment"></span>
+                        <span class="meter-segment is-active"></span>
+                        <span class="meter-segment is-active"></span>
+                        <span class="meter-segment is-active"></span>
+                    </div>
+                    <span class="parameter-label">CH 4</span>
+                </div>
+            </div>
+
+            <div class="panel effects chorus" id="chorus" role="group" aria-labelledby="chorus-title">
+                <h2 class="panel-title" id="chorus-title">CHORUS</h2>
+                <div class="parameter effect-1">
+                    <button type="button" class="knob knob-large" id="chorus-rate" aria-label="RATE: 0.27Hz" data-control="chorus-rate" data-value="0.27">
+                        <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                            <circle class="knob-rim" cx="32" cy="32" r="30"/>
+                            <path class="knob-ticks" d="M12 52l2-2 M5 41l3-1 M4 28l3 0 M10 15l3 2 M20 7l1 3 M32 3v4 M44 7l-1 3 M54 15l-3 2 M60 28h-3 M59 41l-3-1 M52 52l-2-2"/>
+                            <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                            <line class="knob-indicator" x1="23.6" y1="22.0" x2="17.2" y2="14.4"/>
+                            <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                        </svg>
+                    </button>
+                    <span class="parameter-label">RATE</span>
+                    <span class="parameter-value" id="chorus-rate-value">0.27Hz</span>
+                </div>
+                <div class="parameter effect-2">
+                    <button type="button" class="knob knob-large" id="chorus-depth" aria-label="DEPTH: 40%" data-control="chorus-depth" data-value="0.4">
+                        <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                            <circle class="knob-rim" cx="32" cy="32" r="30"/>
+                            <path class="knob-ticks" d="M12 52l2-2 M5 41l3-1 M4 28l3 0 M10 15l3 2 M20 7l1 3 M32 3v4 M44 7l-1 3 M54 15l-3 2 M60 28h-3 M59 41l-3-1 M52 52l-2-2"/>
+                            <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                            <line class="knob-indicator" x1="33.1" y1="19.0" x2="34.0" y2="9.1"/>
+                            <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                        </svg>
+                    </button>
+                    <span class="parameter-label">DEPTH</span>
+                    <span class="parameter-value" id="chorus-depth-value">40%</span>
+                </div>
+                <div class="parameter effect-3">
+                    <button type="button" class="knob knob-large" id="chorus-mix" aria-label="MIX: 18%" data-control="chorus-mix" data-value="0.18">
+                        <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                            <circle class="knob-rim" cx="32" cy="32" r="30"/>
+                            <path class="knob-ticks" d="M12 52l2-2 M5 41l3-1 M4 28l3 0 M10 15l3 2 M20 7l1 3 M32 3v4 M44 7l-1 3 M54 15l-3 2 M60 28h-3 M59 41l-3-1 M52 52l-2-2"/>
+                            <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                            <line class="knob-indicator" x1="42.0" y1="23.6" x2="49.6" y2="17.2"/>
+                            <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                        </svg>
+                    </button>
+                    <span class="parameter-label">MIX</span>
+                    <span class="parameter-value" id="chorus-mix-value">18%</span>
+                </div>
+            </div>
+
+            <div class="panel effects reverb" id="reverb" role="group" aria-labelledby="reverb-title">
+                <h2 class="panel-title" id="reverb-title">REVERB</h2>
+                <div class="parameter effect-1">
+                    <button type="button" class="knob knob-large" id="reverb-room" aria-label="ROOM: 92%" data-control="reverb-room" data-value="0.92">
+                        <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                            <circle class="knob-rim" cx="32" cy="32" r="30"/>
+                            <path class="knob-ticks" d="M12 52l2-2 M5 41l3-1 M4 28l3 0 M10 15l3 2 M20 7l1 3 M32 3v4 M44 7l-1 3 M54 15l-3 2 M60 28h-3 M59 41l-3-1 M52 52l-2-2"/>
+                            <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                            <line class="knob-indicator" x1="23.6" y1="22.0" x2="17.2" y2="14.4"/>
+                            <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                        </svg>
+                    </button>
+                    <span class="parameter-label">ROOM</span>
+                    <span class="parameter-value" id="reverb-room-value">92%</span>
+                </div>
+                <div class="parameter effect-2">
+                    <button type="button" class="knob knob-large" id="reverb-damping" aria-label="DAMP: 55%" data-control="reverb-damping" data-value="0.55">
+                        <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                            <circle class="knob-rim" cx="32" cy="32" r="30"/>
+                            <path class="knob-ticks" d="M12 52l2-2 M5 41l3-1 M4 28l3 0 M10 15l3 2 M20 7l1 3 M32 3v4 M44 7l-1 3 M54 15l-3 2 M60 28h-3 M59 41l-3-1 M52 52l-2-2"/>
+                            <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                            <line class="knob-indicator" x1="33.1" y1="19.0" x2="34.0" y2="9.1"/>
+                            <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                        </svg>
+                    </button>
+                    <span class="parameter-label">DAMP</span>
+                    <span class="parameter-value" id="reverb-damping-value">55%</span>
+                </div>
+                <div class="parameter effect-3">
+                    <button type="button" class="knob knob-large" id="reverb-mix" aria-label="MIX: 32%" data-control="reverb-mix" data-value="0.32">
+                        <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                            <circle class="knob-rim" cx="32" cy="32" r="30"/>
+                            <path class="knob-ticks" d="M12 52l2-2 M5 41l3-1 M4 28l3 0 M10 15l3 2 M20 7l1 3 M32 3v4 M44 7l-1 3 M54 15l-3 2 M60 28h-3 M59 41l-3-1 M52 52l-2-2"/>
+                            <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                            <line class="knob-indicator" x1="42.0" y1="23.6" x2="49.6" y2="17.2"/>
+                            <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                        </svg>
+                    </button>
+                    <span class="parameter-label">MIX</span>
+                    <span class="parameter-value" id="reverb-mix-value">32%</span>
+                </div>
+            </div>
+
+            <div class="panel effects master" id="master" role="group" aria-labelledby="master-title">
+                <h2 class="panel-title" id="master-title">MASTER</h2>
+                <div class="parameter effect-1">
+                    <button type="button" class="knob knob-large" id="master-volume" aria-label="VOLUME: 70%" data-control="master-volume" data-value="0.7">
+                        <svg width="100%" height="100%" viewBox="0 0 64 64" aria-hidden="true">
+                            <circle class="knob-rim" cx="32" cy="32" r="30"/>
+                            <path class="knob-ticks" d="M12 52l2-2 M5 41l3-1 M4 28l3 0 M10 15l3 2 M20 7l1 3 M32 3v4 M44 7l-1 3 M54 15l-3 2 M60 28h-3 M59 41l-3-1 M52 52l-2-2"/>
+                            <circle class="knob-face" cx="32" cy="32" r="22.5"/>
+                            <line class="knob-indicator" x1="23.6" y1="22.0" x2="17.2" y2="14.4"/>
+                            <circle class="knob-ring" cx="32" cy="32" r="30"/>
+                        </svg>
+                    </button>
+                    <span class="parameter-label">VOLUME</span>
+                    <span class="parameter-value" id="master-volume-value">70%</span>
+                </div>
+            </div>
+        </div>
+    </div></div>
+    <script src="quad.js"></script>
+</body>
+</html>

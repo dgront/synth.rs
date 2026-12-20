@@ -26,3 +26,15 @@ cargo run --release --bin synth -- docs/polyrythm.toml
 Press **Ctrl+C** to stop playback.
 
 See the [sound module reference](docs/modules.md) for all implemented modules, their inputs, and their controls.
+
+## QUAD web interface
+
+```sh
+cargo run --features web --bin synth_web -- --instrument quad --port 8080
+```
+
+On an iPad on the same network, open the host's LAN IP and port in Safari, for example `http://192.168.1.20:8080/`. The server listens on all IPv4 interfaces by default. To listen on a specific interface, pass its address with `--bind`, for example `--bind 192.168.1.20`.
+
+The instrument and port default to `quad` and `8080`.
+
+Drag knobs and faders vertically. The interface updates during the drag and sends the final value on release. Switches and selectors send changes immediately. The server logs each control message and acknowledges it with HTTP 204. Playback and preset handling are pending.
