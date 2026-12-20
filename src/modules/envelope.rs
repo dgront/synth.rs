@@ -78,16 +78,17 @@ impl EnvelopeState {
 /// during an active stage ramps the level toward zero over 3 ms before restarting attack.
 /// Route the output to controls such as amplifier gain or filter cutoff.
 #[derive(Debug, Clone)]
-pub struct ADSREnvelope {
+pub struct ExtendedADSREnvelope {
     stages: [EnvelopeState; 6],
     current_state_idx: usize,
     current_stage_time: f64,
     current_stage_level: f64,
     gate: bool,
     name: String,
+    classic_sustain_level: Option<f64>,
 }
 
-impl ADSREnvelope {
+impl ExtendedADSREnvelope {
     /// Creates an envelope with the default patch's stage durations and levels.
     pub fn new(name: impl Into<String>) -> Self {
         Self::from_attrs(name, 0.05, 0.85, 0.3, 1.0, 0.3, 0.1)
@@ -135,7 +136,17 @@ impl ADSREnvelope {
             current_stage_level: 0.0,
             gate: false,
             name: name.into(),
+            classic_sustain_level: None,
         }
+    }
+
+    fn classic(
+        name: impl Into<String>, attack: f64, decay: f64, level: f64, sustain: f64, release: f64,
+    ) -> Self {
+        let mut envelope = Self::from_attrs(name, attack, decay, level, sustain, level, release);
+        envelope.classic_sustain_level = Some(level.clamp(0.0, 1.0));
+        envelope.current_state_idx = 4;
+        envelope
     }
 
     /// Starts the attack from idle or retriggers the envelope from its current level.
@@ -146,7 +157,8 @@ impl ADSREnvelope {
             self.current_stage_time = 0.0;
             self.current_stage_level = 0.0;
             self.gate = true;
-            debug!("ADSREnvelope {} started from {}", self.name, self.current_state());
+            self.skip_instant_stages();
+            debug!("ExtendedADSREnvelope {} started from {}", self.name, self.current_state());
             return;
         }
 
@@ -164,7 +176,7 @@ impl ADSREnvelope {
         self.current_state_idx = retrigger_idx;
         self.current_stage_time = 0.0;
         self.gate = true;
-        debug!("ADSREnvelope {} started from {}", self.name, self.current_state());
+        debug!("ExtendedADSREnvelope {} started from {}", self.name, self.current_state());
     }
 
     /// Returns the current envelope stage.
@@ -175,9 +187,12 @@ impl ADSREnvelope {
     /// Starts release from the current level during attack, decay, or sustain.
     pub fn release(&mut self) {
 
-        debug!("ADSREnvelope {} released", self.name);
+        debug!("ExtendedADSREnvelope {} released", self.name);
 
-        if self.current_state_idx >= 3 { return; }
+        let retriggering = matches!(self.current_state(), EnvelopeState::Retrigger { .. });
+        if self.current_state_idx >= 3 && !(retriggering && self.classic_sustain_level.is_some()) {
+            return;
+        }
         // Release if not released yet
         let duration = self.stages[3].duration();
 
@@ -191,6 +206,39 @@ impl ADSREnvelope {
         self.current_state_idx = 3;
         self.current_stage_time = 0.0;
         self.gate = false;
+        self.skip_instant_stages();
+    }
+
+    fn advance_stage(&mut self) {
+        if let Some(level) = self.classic_sustain_level {
+            match self.current_state() {
+                EnvelopeState::Attack { .. } => self.current_stage_level = 1.0,
+                EnvelopeState::Decay { .. } => self.current_stage_level = level,
+                _ => {}
+            }
+        }
+        match self.current_state() {
+            EnvelopeState::Retrigger { .. } => {
+                self.current_state_idx = 0;
+                self.current_stage_level = 0.0;
+            }
+            EnvelopeState::Iddle => {}
+            _ => {
+                self.current_state_idx += 1;
+                if matches!(self.current_state(), EnvelopeState::Iddle) {
+                    self.current_stage_level = 0.0;
+                }
+            }
+        }
+        self.current_stage_time = 0.0;
+    }
+
+    fn skip_instant_stages(&mut self) {
+        if self.classic_sustain_level.is_some() {
+            while self.current_state().duration() <= 0.0 {
+                self.advance_stage();
+            }
+        }
     }
 
     /// Fills the output buffer with envelope samples and advances the current stage as needed.
@@ -204,29 +252,88 @@ impl ADSREnvelope {
             out[step] = self.current_stage_level as f32;
             self.current_stage_time += DT;
             if self.current_stage_time >= current_duration {
-                if matches!(self.current_state(), EnvelopeState::Retrigger { .. }) {
-                    self.current_state_idx = 0;
-                    self.current_stage_level = 0.0;
-                } else if !matches!(self.current_state(), EnvelopeState::Iddle) {
-                    self.current_state_idx += 1;
-
-                    if matches!(self.current_state(), EnvelopeState::Iddle) {
-                        self.current_stage_level = 0.0;
-                    }
+                self.advance_stage();
+                if self.classic_sustain_level.is_some() {
+                    out[step] = self.current_stage_level as f32;
                 }
-
+                self.skip_instant_stages();
                 current_duration = self.current_state().duration();
                 current_slope = self.current_state().slope();
-                self.current_stage_time = 0.0;
 
-                debug!("ADSREnvelope entered {} stage", self.current_state());
+                debug!("ExtendedADSREnvelope entered {} stage", self.current_state());
             }
             step += 1;
         }
     }
 }
 
+/// Plays one attack and decay in response to a gate-on.
+pub struct ADEnvelope(ExtendedADSREnvelope);
+
+impl ADEnvelope {
+    pub fn new(name: impl Into<String>, attack_time: f64, decay_time: f64) -> Self {
+        Self(ExtendedADSREnvelope::classic(name, attack_time, decay_time, 0.0, 0.0, 0.0))
+    }
+}
+
+impl Module for ADEnvelope {
+    fn name(&self) -> &str { self.0.name() }
+
+    fn set_parameter(&mut self, value: Parameter) {
+        if matches!(value, Parameter::Gate(true)) {
+            self.0.start();
+        }
+    }
+
+    fn sample(&mut self, inputs: &HashMap<Input, &[f32]>, output: &mut [f32]) {
+        self.0.sample(inputs, output);
+    }
+}
+
+/// Attacks to full level and holds until gate-off starts the release.
+pub struct AREnvelope(ExtendedADSREnvelope);
+
+impl AREnvelope {
+    pub fn new(name: impl Into<String>, attack_time: f64, release_time: f64) -> Self {
+        Self(ExtendedADSREnvelope::classic(name, attack_time, 0.0, 1.0, f64::INFINITY, release_time))
+    }
+}
+
+impl Module for AREnvelope {
+    fn name(&self) -> &str { self.0.name() }
+
+    fn set_parameter(&mut self, value: Parameter) { self.0.set_parameter(value); }
+
+    fn sample(&mut self, inputs: &HashMap<Input, &[f32]>, output: &mut [f32]) {
+        self.0.sample(inputs, output);
+    }
+}
+
+/// Attacks, decays to a flat sustain level, and holds until gate-off.
+pub struct ADSREnvelope(ExtendedADSREnvelope);
+
+impl ADSREnvelope {
+    pub fn new(
+        name: impl Into<String>, attack_time: f64, decay_time: f64, sustain_level: f64,
+        release_time: f64,
+    ) -> Self {
+        Self(ExtendedADSREnvelope::classic(
+            name, attack_time, decay_time, sustain_level, f64::INFINITY, release_time,
+        ))
+    }
+}
+
 impl Module for ADSREnvelope {
+    fn name(&self) -> &str { self.0.name() }
+
+    fn set_parameter(&mut self, value: Parameter) { self.0.set_parameter(value); }
+
+    fn sample(&mut self, inputs: &HashMap<Input, &[f32]>, output: &mut [f32]) {
+        self.0.sample(inputs, output);
+    }
+}
+
+impl Module for ExtendedADSREnvelope {
     /// Starts, retriggers, or releases the envelope in response to a gate message.
     fn set_parameter(&mut self, value: Parameter) {
         match value {
@@ -249,7 +356,7 @@ impl Module for ADSREnvelope {
     }
 }
 
-impl fmt::Display for ADSREnvelope {
+impl fmt::Display for ExtendedADSREnvelope {
     /// Writes a summary of the configured stages and the reported current stage.
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
         let mut t_start = 0.0;

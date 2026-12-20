@@ -1,0 +1,191 @@
+# Glass & Mist
+# D minor, 90 BPM
+# AD pluck + AR ambient pad
+
+# =========================
+# VOICE 1 — GLASS
+# =========================
+
+[[modules]]
+kind = "oscillator"
+name = "Glass"
+frequency = 440.0
+frequency_ratio = 0.0
+waveform = "triangle"
+gate = true
+
+[[modules]]
+kind = "ad_envelope"
+name = "GlassEnv"
+attack_time = 0.008
+decay_time = 0.28
+
+[[modules]]
+kind = "biquad_filter"
+name = "GlassFilter"
+cutoff = 1400.0
+resonance = 2.2
+depth = 1.5
+
+[[modules]]
+kind = "vca"
+name = "GlassVCA"
+gain = 1.0
+
+# =========================
+# VOICE 2 — MIST
+# =========================
+
+[[modules]]
+kind = "lfo"
+name = "MistLFO"
+frequency = 0.23
+depth = 0.003
+waveform = "sine"
+gate = true
+
+[[modules]]
+kind = "unison_oscillator"
+name = "Mist"
+n_voices = 3
+detune_fraction = 0.08
+waveform = "sawtooth"
+gate = true
+
+[[modules]]
+kind = "ar_envelope"
+name = "MistEnv"
+attack_time = 0.8
+release_time = 1.2
+
+[[modules]]
+kind = "biquad_filter"
+name = "MistFilter"
+cutoff = 650.0
+resonance = 0.9
+depth = 0.8
+
+[[modules]]
+kind = "vca"
+name = "MistVCA"
+gain = 1.0
+
+# =========================
+# MIXER & EFFECTS
+# =========================
+
+[[modules]]
+kind = "mixer"
+name = "Mix"
+gains = { audio_in_1 = 0.45, audio_in_2 = 0.55 }
+
+[[modules]]
+kind = "chorus"
+name = "Chorus"
+frequency = 0.27
+depth = 0.4
+mix = 0.18
+
+[[modules]]
+kind = "freeverb"
+name = "Reverb"
+room_size = 0.92
+damping = 0.5
+mix = 0.32
+
+# =========================
+# CONNECTIONS
+# =========================
+
+[[connections]]
+module = "Glass"
+output = 0
+
+[[connections]]
+module = "GlassEnv"
+output = 1
+
+[[connections]]
+module = "GlassFilter"
+output = 2
+inputs = { audio_in = 0, frequency = 1 }
+
+[[connections]]
+module = "GlassVCA"
+output = 3
+inputs = { audio_in = 2, gain = 1 }
+
+[[connections]]
+module = "MistLFO"
+output = 4
+
+[[connections]]
+module = "Mist"
+output = 5
+inputs = { frequency = 4 }
+
+[[connections]]
+module = "MistEnv"
+output = 6
+
+[[connections]]
+module = "MistFilter"
+output = 7
+inputs = { audio_in = 5, frequency = 6 }
+
+[[connections]]
+module = "MistVCA"
+output = 8
+inputs = { audio_in = 7, gain = 6 }
+
+[[connections]]
+module = "Mix"
+output = 9
+inputs = { audio_in_1 = 3, audio_in_2 = 8 }
+
+[[connections]]
+module = "Chorus"
+output = 10
+inputs = { audio_in = 9 }
+
+[[connections]]
+module = "Reverb"
+output = 11
+inputs = { audio_in = 10 }
+
+# =========================
+# SEQUENCER 1 — GLASS
+# =========================
+
+[[sequencers]]
+bpm = 90.0
+beats_per_bar = 4
+frequency_targets = ["Glass"]
+gate_targets = ["GlassEnv"]
+steps = [
+    { note = "D5", gate = 0.15 },
+    { note = "A4", gate = 0.80 },
+    { note = "F5", gate = 0.15 },
+    { note = "E5", gate = 0.80 },
+    { note = "C5", gate = 0.15 },
+    { note = "A4", gate = 0.80 },
+    { note = "G4", gate = 0.15 },
+    { note = "A4", gate = 0.80 },
+]
+
+# =========================
+# SEQUENCER 2 — MIST
+# =========================
+
+[[sequencers]]
+bpm = 90.0
+beats_per_bar = 32
+frequency_targets = ["Mist"]
+gate_targets = ["MistEnv"]
+steps = [
+    { note = "D3", gate = 0.75 },
+    { note = "Bb2", gate = 0.75 },
+    { note = "G2", gate = 0.75 },
+    { note = "A2", gate = 0.75 },
+]
+

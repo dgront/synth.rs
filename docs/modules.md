@@ -9,16 +9,22 @@ Each module writes one block of audio or modulation samples. A patch connects bl
 | [`Oscillator`](../src/modules/oscillator.rs) | Single-voice sine, square, triangle, or sawtooth | Optional `Frequency` for pitch modulation | `Frequency`, `FrequencyRatio`, `Gate`, `Waveform`   |
 | [`UnisonOscillator`](../src/modules/unison_oscillator.rs) | Audio from a bank of oscillators with shared pitch, gate, and waveform controls | Optional `Frequency` for pitch modulation | `Frequency`, `Gate`, `Waveform`, `Voices`, `Detune` |
 | [`LFO`](../src/modules/lfo.rs) | Low-frequency waveform for modulation | None | `Frequency`, `Depth`, `Gate`                        |
-| [`ADSREnvelope`](../src/modules/envelope.rs) | Attack, decay, sustain, and release control signal | None | `Gate`                                              |
+| [`ExtendedADSREnvelope`](../src/modules/envelope.rs) | ADSR envelope with a timed sustain ramp | None | `Gate` |
+| [`ADEnvelope`](../src/modules/envelope.rs) | One-shot attack and decay to zero | None | `Gate(true)` |
+| [`AREnvelope`](../src/modules/envelope.rs) | Attack, hold at full level, and release | None | `Gate` |
+| [`ADSREnvelope`](../src/modules/envelope.rs) | Attack, decay to a held level, and release | None | `Gate` |
 | [`LowPassFilter`](../src/modules/filters.rs#L38) | First-order low-pass filtered audio | Required `AudioIn`, optional `Frequency` for cutoff modulation | `Frequency`, `Depth`                                |
 | [`BiquadFilter`](../src/modules/filters.rs#L108) | Second-order low-pass filtered audio with adjustable resonance | Required `AudioIn`, optional `Frequency` for cutoff modulation | `Frequency`, `Depth`, `Resonance`                   |
 | [`Chorus`](../src/modules/chorus.rs) | Dry audio mixed with a modulated delay | Required `AudioIn`, optional `Frequency` for an external modulation signal | `Frequency`, `Depth`, `Mix`                         |
+| [`Freeverb`](../src/modules/freeverb.rs) | Dry audio mixed with mono reverb | Required `AudioIn` | `RoomSize`, `Damping`, `Mix` |
+| [`Mixer`](../src/modules/mixer.rs) | Sum of connected channels, each scaled by its own gain (default `1.0`) | Numbered `MixerChannel` ports (`audio_in_1`, `audio_in_2`, etc. in TOML) | `ChannelGain` (`gain_1`, `gain_2`, etc. in patch messages) |
 | [`VCA`](../src/modules/vca.rs) | Audio scaled by gain | Required `AudioIn`, optional `Gain` for per-sample gain | `Gain`                                              |
 
 ## Parameter behavior
-
 - **Oscillators.** `Frequency` sets pitch in Hz. Each unit of the `Frequency` input shifts pitch by one octave. In addition, `Oscillator` applies `FrequencyRatio` as a semitone offset. `UnisonOscillator` sets voice count and detune spread at construction. 
-- **Modulation sources.** The LFO outputs zero with its gate closed and its waveform scaled by `Depth` with its gate open. `new` uses sine, and `from_attrs` accepts an explicit waveform. The envelope's constructor sets stage durations in seconds and decay and sustain levels. A gate-on message starts or retriggers it, and gate-off requests release. The sustain stage has a fixed duration and advances to release when it expires.
+- **Modulation sources.** 
+  - The LFO outputs zero with its gate closed and its waveform scaled by `Depth` with its gate open. `new` uses sine, and `from_attrs` accepts an explicit waveform. 
+  - There are four envelope types: `ad_envelope`, `ar_envelope`, or `adsr_envelope`; the most general form is `extended_adsr_envelope`.
 - **Filters.** `Frequency` sets the base cutoff in Hz. With a modulation input connected, both filters multiply the cutoff by `2^(Depth × input)` per sample. The biquad also accepts `Resonance` as its Q value.
 - **Chorus and gain.** Chorus uses an internal sine to modulate delay time when no external modulation is connected. Its `Frequency` message sets the internal sine rate in Hz. `Mix` ranges from `0` for dry to `1` for delayed. The VCA multiplies its audio input by the base `Gain` and, when connected, by the `Gain` input sample.
 
