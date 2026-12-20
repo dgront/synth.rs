@@ -38,3 +38,11 @@ On an iPad on the same network, open the host's LAN IP and port in Safari, for e
 The instrument and port default to `quad` and `8080`.
 
 Drag knobs and faders vertically. The interface updates during the drag and sends the final value on release. Switches and selectors send changes immediately. The server logs each control message and acknowledges it with HTTP 204. Playback and preset handling are pending.
+
+To hear the Glass Geometry patch shown in QUAD, run the audio synth directly.
+
+```sh
+cargo run --release --bin synth -- instruments/quad/glass_geometry.toml
+```
+
+The first two voices play and the other two have empty sequencers. The filter ENV control maps to `depth`. A depth of zero holds the cutoff at its base value while keeping the envelope connection and its control of the VCA.

@@ -1,0 +1,335 @@
+# Glass Geometry
+# D minor pluck and pad at 108 BPM. Voices 3 and 4 are wired and idle.
+
+# Voice 1
+
+[[modules]]
+kind = "lfo"
+name = "voice-1-lfo"
+waveform = "sine"
+gate = true
+frequency = 0.7
+depth = 0.02
+
+[[modules]]
+kind = "unison_oscillator"
+name = "voice-1-osc"
+note = "D4"
+waveform = "triangle"
+n_voices = 1
+detune_fraction = 0.00
+gate = true
+
+[[modules]]
+kind = "ad_envelope"
+name = "voice-1-envelope"
+attack_time = 0.02
+decay_time = 0.24
+
+[[modules]]
+kind = "biquad_filter"
+name = "voice-1-filter"
+cutoff = 850
+resonance = 1.2
+depth = 1.5
+
+[[modules]]
+kind = "vca"
+name = "voice-1-vca"
+gain = 1.0
+
+# Voice 2
+
+[[modules]]
+kind = "lfo"
+name = "voice-2-lfo"
+waveform = "sine"
+gate = true
+frequency = 0.23
+depth = 0.01
+
+[[modules]]
+kind = "unison_oscillator"
+name = "voice-2-osc"
+note = "D3"
+waveform = "sawtooth"
+n_voices = 3
+detune_fraction = 0.08
+gate = true
+
+[[modules]]
+kind = "ar_envelope"
+name = "voice-2-envelope"
+attack_time = 0.35
+release_time = 0.5
+
+[[modules]]
+kind = "biquad_filter"
+name = "voice-2-filter"
+cutoff = 650
+resonance = 2.1
+depth = 0
+
+[[modules]]
+kind = "vca"
+name = "voice-2-vca"
+gain = 1.0
+
+# Voice 3
+
+[[modules]]
+kind = "lfo"
+name = "voice-3-lfo"
+waveform = "sine"
+gate = true
+frequency = 1.2
+depth = 0.40
+
+[[modules]]
+kind = "unison_oscillator"
+name = "voice-3-osc"
+note = "D2"
+waveform = "sine"
+n_voices = 1
+detune_fraction = 0.00
+gate = false
+
+[[modules]]
+kind = "ad_envelope"
+name = "voice-3-envelope"
+attack_time = 0.005
+decay_time = 0.12
+
+[[modules]]
+kind = "biquad_filter"
+name = "voice-3-filter"
+cutoff = 1200
+resonance = 0.7
+depth = 0.6
+
+[[modules]]
+kind = "vca"
+name = "voice-3-vca"
+gain = 1.0
+
+# Voice 4
+
+[[modules]]
+kind = "lfo"
+name = "voice-4-lfo"
+waveform = "sine"
+gate = true
+frequency = 0.41
+depth = 0.18
+
+[[modules]]
+kind = "unison_oscillator"
+name = "voice-4-osc"
+note = "A4"
+waveform = "square"
+n_voices = 2
+detune_fraction = 0.12
+gate = false
+
+[[modules]]
+kind = "ar_envelope"
+name = "voice-4-envelope"
+attack_time = 0.2
+release_time = 0.3
+
+[[modules]]
+kind = "biquad_filter"
+name = "voice-4-filter"
+cutoff = 1500
+resonance = 1.8
+depth = 1.2
+
+[[modules]]
+kind = "vca"
+name = "voice-4-vca"
+gain = 1.0
+
+# Mixer and shared effects
+
+[[modules]]
+kind = "mixer"
+name = "mixer"
+gains = { audio_in_1 = 0.60, audio_in_2 = 0.40, audio_in_3 = 0.50, audio_in_4 = 0.31 }
+
+[[modules]]
+kind = "chorus"
+name = "chorus"
+frequency = 0.27
+depth = 0.4
+mix = 0.18
+
+[[modules]]
+kind = "freeverb"
+name = "reverb"
+room_size = 0.92
+damping = 0.55
+mix = 0.32
+
+[[modules]]
+kind = "vca"
+name = "master"
+gain = 0.7
+
+# The envelope drives both filter cutoff and VCA gain. Filter depth alone controls cutoff coupling.
+
+[[connections]]
+module = "voice-1-lfo"
+output = 0
+
+[[connections]]
+module = "voice-1-osc"
+output = 1
+inputs = { frequency = 0 }
+
+[[connections]]
+module = "voice-1-envelope"
+output = 2
+
+[[connections]]
+module = "voice-1-filter"
+output = 3
+inputs = { audio_in = 1, frequency = 2 }
+
+[[connections]]
+module = "voice-1-vca"
+output = 4
+inputs = { audio_in = 3, gain = 2 }
+
+[[connections]]
+module = "voice-2-lfo"
+output = 5
+
+[[connections]]
+module = "voice-2-osc"
+output = 6
+inputs = { frequency = 5 }
+
+[[connections]]
+module = "voice-2-envelope"
+output = 7
+
+[[connections]]
+module = "voice-2-filter"
+output = 8
+inputs = { audio_in = 6, frequency = 7 }
+
+[[connections]]
+module = "voice-2-vca"
+output = 9
+inputs = { audio_in = 8, gain = 7 }
+
+[[connections]]
+module = "voice-3-lfo"
+output = 10
+
+[[connections]]
+module = "voice-3-osc"
+output = 11
+inputs = { frequency = 10 }
+
+[[connections]]
+module = "voice-3-envelope"
+output = 12
+
+[[connections]]
+module = "voice-3-filter"
+output = 13
+inputs = { audio_in = 11, frequency = 12 }
+
+[[connections]]
+module = "voice-3-vca"
+output = 14
+inputs = { audio_in = 13, gain = 12 }
+
+[[connections]]
+module = "voice-4-lfo"
+output = 15
+
+[[connections]]
+module = "voice-4-osc"
+output = 16
+inputs = { frequency = 15 }
+
+[[connections]]
+module = "voice-4-envelope"
+output = 17
+
+[[connections]]
+module = "voice-4-filter"
+output = 18
+inputs = { audio_in = 16, frequency = 17 }
+
+[[connections]]
+module = "voice-4-vca"
+output = 19
+inputs = { audio_in = 18, gain = 17 }
+
+[[connections]]
+module = "mixer"
+output = 20
+inputs = { audio_in_1 = 4, audio_in_2 = 9, audio_in_3 = 14, audio_in_4 = 19 }
+
+[[connections]]
+module = "chorus"
+output = 21
+inputs = { audio_in = 20 }
+
+[[connections]]
+module = "reverb"
+output = 22
+inputs = { audio_in = 21 }
+
+[[connections]]
+module = "master"
+output = 23
+inputs = { audio_in = 22 }
+
+# Sequencers 1 and 2 use loops of two and five beats. Empty tracks keep their routing.
+
+[[sequencers]]
+bpm = 108
+beats_per_bar = 2
+frequency_targets = ["voice-1-osc"]
+gate_targets = ["voice-1-envelope"]
+steps = [
+    { note = "D4", gate = 0.5 },
+    { note = "A4", gate = 0.75 },
+    { note = "F4", gate = 0 },
+    { note = "C5", gate = 0.4 },
+    { note = "E4", gate = 0.6 },
+    { note = "G4", gate = 0.8 },
+    { note = "A4", gate = 0 },
+    { note = "D5", gate = 0.5 },
+]
+
+[[sequencers]]
+bpm = 108
+beats_per_bar = 5
+frequency_targets = ["voice-2-osc"]
+gate_targets = ["voice-2-envelope"]
+steps = [
+    { note = "D3", gate = 0.85 },
+    { note = "F3", gate = 0.65 },
+    { note = "A3", gate = 0.9 },
+    { note = "C4", gate = 0.7 },
+    { note = "G3", gate = 0.5 },
+]
+
+[[sequencers]]
+bpm = 108
+beats_per_bar = 1
+frequency_targets = ["voice-3-osc"]
+gate_targets = ["voice-3-envelope"]
+steps = []
+
+[[sequencers]]
+bpm = 108
+beats_per_bar = 7
+frequency_targets = ["voice-4-osc"]
+gate_targets = ["voice-4-envelope"]
+steps = []

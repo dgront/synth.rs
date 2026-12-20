@@ -47,6 +47,10 @@ h1, h2, h3 { margin: 0; }
 .voice-2 { left: 263px; }
 .voice-3 { left: 515px; }
 .voice-4 { left: 767px; }
+.voice.is-inactive .knob, .voice.is-inactive .waveform-toggle,
+.voice.is-inactive .filter-type, .voice.is-inactive .envelope-mode .switch,
+.mixer-channel.is-inactive .fader { opacity: 0.52; }
+.voice.is-inactive .parameter-value, .mixer-channel.is-inactive .parameter-label { color: #888d90; }
 .voice .panel { left: 0; width: 245px; }
 .oscillator { top: 0; height: 97px; }
 .oscillator .parameter { top: 25px; width: 44px; }
@@ -129,6 +133,7 @@ h1, h2, h3 { margin: 0; }
 .step.is-disabled { background: #2a2e31; }
 .step.is-disabled .parameter-value { color: #888d90; }
 .step.is-outside { opacity: 0.32; }
+.step.is-outside .knob.is-disabled { opacity: 1; }
 .is-current .step-pitch .knob-ring, .is-triggered .step-gate .knob-ring { opacity: 1; }
 .is-current .step-pitch .knob-ring { stroke-width: 2.8; }
 .is-triggered .step-gate .knob-ring { stroke: #d5ab68; stroke-width: 2.5; }

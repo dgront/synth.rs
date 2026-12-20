@@ -1,3 +1,4 @@
+use std::collections::HashMap;
 use std::sync::mpsc::sync_channel;
 
 use synth as sequencer;
@@ -139,4 +140,45 @@ fn tracks_with_different_meters_and_tempos_play_downbeats_together() {
         [(frame, "First".into()), (frame, "Second".into())]
     }).collect();
     assert_eq!(downbeats, expected);
+}
+
+#[test]
+fn quad_patch_renders_two_voices_with_two_empty_tracks() {
+    let patch = include_str!("../instruments/quad/glass_geometry.toml").parse::<Table>().unwrap();
+    let configs = modules_from_toml_table(&patch).unwrap();
+    let connections = read_connections(&patch).unwrap();
+    let tracks = read_sequencers(&patch).unwrap();
+    let buffers = validate_patch(&configs, &connections, None, &tracks).unwrap();
+    assert_eq!(tracks.iter().map(|track| track.steps.len()).collect::<Vec<_>>(), [8, 5, 0, 0]);
+
+    let mut modules: HashMap<_, _> = configs.into_iter()
+        .map(|config| (config.name().to_owned(), config.build().unwrap())).collect();
+    let (sender, _receiver) = sync_channel(1);
+    let mut tracks: Vec<_> = tracks.into_iter().map(|track| track.build(sender.clone()).unwrap()).collect();
+    for track in &mut tracks[2..] {
+        assert_eq!(track.next_event_frame(), u64::MAX);
+        track.advance_to(0, |_, _| panic!("an empty track emitted a message"));
+    }
+
+    let mut samples = vec![[0.0; BUFFER_FRAMES]; buffers.len()];
+    let mut voice_peaks = [0.0f32; 4];
+    let mut master_peak = 0.0f32;
+    for frame in (0..3 * settings::SAMPLING_RATE as usize).step_by(BUFFER_FRAMES) {
+        advance_sequencers(&mut tracks, frame as u64, |target, value| modules.get_mut(target).unwrap().set_parameter(value));
+        for connection in &connections {
+            let (earlier, output) = samples.split_at_mut(buffers[&connection.output]);
+            let inputs = connection.inputs.iter().map(|(&port, id)| (port, earlier[buffers[id]].as_slice())).collect();
+            modules.get_mut(&connection.module_id).unwrap().sample(&inputs, &mut output[0]);
+        }
+        for (index, peak) in voice_peaks.iter_mut().enumerate() {
+            let output = &samples[5 * index + 4];
+            *peak = output.iter().map(|sample| sample.abs()).fold(*peak, f32::max);
+        }
+        let master = samples.last().unwrap();
+        assert!(master.iter().all(|sample| sample.is_finite()));
+        master_peak = master.iter().map(|sample| sample.abs()).fold(master_peak, f32::max);
+    }
+    assert!(voice_peaks[..2].iter().all(|&peak| peak > 0.0), "{voice_peaks:?}");
+    assert_eq!(voice_peaks[2..], [0.0, 0.0]);
+    assert!((0.0..=1.0).contains(&master_peak) && master_peak > 0.0, "{master_peak}");
 }

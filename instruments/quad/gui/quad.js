@@ -21,7 +21,7 @@
         "envelope-attack": time,
         "envelope-decay-release": time,
         "bpm": [20, 300, 1],
-        "steps": [1, 8, 1],
+        "steps": [0, 8, 1],
         "beats": [1, 32, 1],
         "octave": [1, 7, 1],
         "pitch": [-12, 12, 1],
@@ -253,8 +253,11 @@
         gates[index].addEventListener("click", function (event) {
             var gate = event.currentTarget;
             var on = gate.getAttribute("aria-pressed") !== "true";
+            var channel = gate.id.split("-")[1];
             setPressed(gate, on);
             gate.textContent = on ? "ON" : "OFF";
+            setClass(byId("voice-" + channel), "is-inactive", !on);
+            setClass(byId("mixer-channel-" + channel).parentNode, "is-inactive", !on);
             send(gate.id, on);
         }, false);
     }
@@ -281,8 +284,6 @@
 
     var play = byId("transport-play");
     var stop = byId("transport-stop");
-    play.setAttribute("aria-pressed", "true");
-    stop.setAttribute("aria-pressed", "false");
     var transport = panel.querySelectorAll(".transport button");
     for (index = 0; index < transport.length; index += 1) {
         transport[index].addEventListener("click", function (event) {

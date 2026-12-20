@@ -133,9 +133,9 @@ impl Sequencer {
             .map(|(frequency, gate)| Step { frequency, gate: gate.clamp(0.0, 1.0)}).collect();
     }
 
-    /// Returns the absolute index of the sample when the next event is scheduled to occur.
+    /// Returns the absolute index of the next event, or `u64::MAX` for an empty sequence.
     pub fn next_event_frame(&self) -> u64 {
-        self.playhead.next_event_sample()
+        if self.steps.is_empty() { u64::MAX } else { self.playhead.next_event_sample() }
     }
 
     /// Emits all events due through `frame` on a shared audio timeline.
@@ -147,6 +147,7 @@ impl Sequencer {
     }
 
     fn advance(&self, playhead: &mut Playhead, frame: u64, mut emit: impl FnMut(&str, Parameter)) {
+        if self.steps.is_empty() { return; }
 
         let bar_frames = frames_per_bar(self.bpm, self.beats_per_bar);
         let steps = self.steps.len() as f64;
@@ -191,6 +192,7 @@ impl Sequencer {
 
     /// Runs a standalone sequencer using the system clock.
     pub fn run(&self) {
+        if self.steps.is_empty() { return; }
         let start = Instant::now();
         let mut playhead = Playhead::default();
         loop {
@@ -248,7 +250,7 @@ impl SequencerConfig {
         })
     }
 
-    /// Reads a sequencer table with a tempo and a nonempty sequence of steps.
+    /// Reads a sequencer table with a tempo and a step array. An empty array keeps the track idle.
     /// Omitted target lists are empty and `beats_per_bar` defaults to four.
     pub fn from_toml_table(table: &Table) -> io::Result<Self> {
         let bpm = read_number(table, "bpm")
@@ -263,8 +265,7 @@ impl SequencerConfig {
         let steps = table
             .get("steps")
             .and_then(Value::as_array)
-            .filter(|steps| !steps.is_empty())
-            .ok_or_else(|| invalid_data("steps must be a nonempty array"))?;
+            .ok_or_else(|| invalid_data("steps must be an array"))?;
         let steps = steps
             .iter()
             .enumerate()
@@ -303,11 +304,11 @@ impl SequencerConfig {
         if !self.bpm.is_finite() || self.bpm <= 0.0 {
             return Err(invalid_data("bpm must be a positive finite number"));
         }
-        if self.steps.is_empty() {
-            return Err(invalid_data("steps must be a nonempty array"));
-        }
         if self.beats_per_bar == 0 {
             return Err(invalid_data("beats_per_bar must be a positive integer"));
+        }
+        if self.steps.is_empty() {
+            return Ok(());
         }
         let frames = frames_per_bar(self.bpm, self.beats_per_bar) / self.steps.len() as f64;
         if !(1.0..u64::MAX as f64).contains(&frames) {
