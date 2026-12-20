@@ -34,7 +34,7 @@ mod mac {
 
         pub fn write(&mut self, samples: &[f32]) -> AudioResult<()> {
 
-            assert_eq!(samples.len() % CHANNELS, 0, "Audio buffer must contain complete frames");
+            assert!(samples.chunks_exact(CHANNELS).remainder().is_empty(), "Audio buffer must contain complete frames");
 
             let n_frames = samples.len() / CHANNELS;
 
@@ -97,7 +97,7 @@ mod linux {
 
         pub fn write(&mut self, samples: &[f32]) -> AudioResult<()> {
 
-            assert_eq!(samples.len() % CHANNELS, 0, "Audio buffer must contain complete frames");
+            assert!(samples.chunks_exact(CHANNELS).remainder().is_empty(), "Audio buffer must contain complete frames");
 	        assert_eq!(samples.len(), self.output.len());
 
             for (src, dst) in samples.iter().zip(self.output.iter_mut()) {

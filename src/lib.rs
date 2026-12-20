@@ -10,3 +10,8 @@ pub use sequencer::{Sequencer, SequencerConfig, Step};
 
 mod io_utils;
 mod notes;
+mod devices;
+mod keyboard;
+mod synthesizer;
+
+pub use synthesizer::Synthesizer;

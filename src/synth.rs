@@ -1,17 +1,7 @@
-mod devices;
-mod io_utils;
-mod keyboard;
-mod synthesizer;
-mod notes;
-mod sequencer;
-
 use std::path::PathBuf;
 
 use clap::Parser;
-use synth::modules::{Parameter, RtMessage};
-use synth::{modules, settings, sound};
-
-use crate::synthesizer::Synthesizer;
+use synth::Synthesizer;
 
 #[derive(Parser)]
 struct Args {

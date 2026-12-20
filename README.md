@@ -37,9 +37,11 @@ On an iPad on the same network, open the host's LAN IP and port in Safari, for e
 
 The instrument and port default to `quad` and `8080`.
 
-Drag knobs and faders vertically. The interface updates during the drag and sends the final value on release. Switches and selectors send changes immediately. The server logs each control message and acknowledges it with HTTP 204. Playback and preset handling are pending.
+Starting `synth_web` plays Glass Geometry through the host's audio output. Stop the server and playback with Ctrl+C.
 
-To hear the Glass Geometry patch shown in QUAD, run the audio synth directly.
+Drag knobs and faders vertically. The interface updates during the drag and sends the final value on release. Switches and selectors send changes immediately. The server logs each control message and acknowledges it with HTTP 204. Applying web controls to playback and handling presets are pending.
+
+You can also play Glass Geometry from the command-line synth.
 
 ```sh
 cargo run --release --bin synth -- instruments/quad/glass_geometry.toml
