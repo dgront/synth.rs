@@ -10,10 +10,13 @@ use axum::response::Html;
 use axum::routing::{get, post};
 use axum::{Json, Router};
 use clap::{Parser, ValueEnum};
-use serde::Deserialize;
-use synth::modules::{Parameter, RtMessage};
+use synth::modules::RtMessage;
 use synth::Synthesizer;
 use tokio::net::TcpListener;
+
+#[path = "web/quad.rs"]
+mod quad;
+use quad::{quad_rt_message, ControlMessage};
 
 #[derive(Clone, Copy, ValueEnum)]
 enum Instrument {
@@ -57,21 +60,6 @@ async fn quad_script() -> impl axum::response::IntoResponse {
         [(header::CONTENT_TYPE, "application/javascript; charset=utf-8")],
         include_str!("../instruments/quad/gui/quad.js"),
     )
-}
-
-#[derive(Deserialize)]
-struct ControlMessage {
-    id: String,
-    value: f64,
-}
-
-fn quad_rt_message(message: ControlMessage) -> Result<RtMessage, StatusCode> {
-    let ControlMessage { id, value } = message;
-    match id.as_str() {
-        "master-volume" if (0.0..=1.0).contains(&value) => Ok(RtMessage::new("master", Parameter::Gain(value))),
-        "master-volume" => Err(StatusCode::BAD_REQUEST),
-        _ => Err(StatusCode::NOT_FOUND),
-    }
 }
 
 async fn quad_control(State(audio): State<SyncSender<RtMessage>>, Json(message): Json<ControlMessage>) -> Result<StatusCode, StatusCode> {

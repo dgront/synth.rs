@@ -1,12 +1,17 @@
 use std::collections::HashMap;
 
 use super::*;
-use synth::modules::{Input, Module, VCA};
+use crate::quad::ControlValue;
+use synth::modules::{Input, Module, Parameter, VCA};
+
+fn number(id: &str, value: f64) -> ControlMessage {
+    ControlMessage { id: id.into(), value: ControlValue::Number(value) }
+}
 
 #[test]
 fn maps_master_volume_to_master_gain() {
     for value in [0.0, 0.4, 1.0] {
-        let message = ControlMessage { id: "master-volume".into(), value };
+        let message = number("master-volume", value);
         let mapped = quad_rt_message(message).unwrap();
         assert_eq!(mapped.receiver_module, "master");
         assert!(matches!(mapped.value, Parameter::Gain(gain) if gain == value));
@@ -16,11 +21,89 @@ fn maps_master_volume_to_master_gain() {
 #[test]
 fn rejects_invalid_master_volume_and_unmapped_controls() {
     for value in [-0.01, 1.01, f64::NAN, f64::INFINITY] {
-        let message = ControlMessage { id: "master-volume".into(), value };
+        let message = number("master-volume", value);
         assert!(matches!(quad_rt_message(message), Err(StatusCode::BAD_REQUEST)));
     }
-    let message = ControlMessage { id: "voice-1-filter-cutoff".into(), value: 850.0 };
-    assert!(matches!(quad_rt_message(message), Err(StatusCode::NOT_FOUND)));
+    for id in ["voice-5-filter-cutoff", "mixer-channel-01", "voice-1-osc-tune", "seq-1-step-1-pitch"] {
+        assert!(matches!(quad_rt_message(number(id, 1.0)), Err(StatusCode::NOT_FOUND)));
+    }
+}
+
+#[test]
+fn maps_voice_controls_for_all_four_voices() {
+    let controls = [
+        ("osc-waveform", r#""triangle""#, "osc", "Waveform(Triangle)"),
+        ("osc-gate", "false", "osc", "Gate(false)"),
+        ("osc-voices", "3", "osc", "Voices(3)"),
+        ("osc-detune", "0.12", "osc", "Detune(0.12)"),
+        ("lfo-rate", "0.7", "lfo", "Frequency(0.7)"),
+        ("lfo-depth", "0.01", "lfo", "Depth(0.01)"),
+        ("filter-cutoff", "850", "filter", "Frequency(850.0)"),
+        ("filter-resonance", "1.2", "filter", "Resonance(1.2)"),
+        ("filter-env", "0", "filter", "Depth(0.0)"),
+        ("envelope-attack", "0.02", "envelope", "Attack(0.02)"),
+        ("envelope-decay-release", "0.24", "envelope", "Release(0.24)"),
+    ];
+    for voice in 1..=4 {
+        for (control, value, target, parameter) in controls {
+            let payload = format!(r#"{{"id":"voice-{voice}-{control}","value":{value}}}"#);
+            let Json(request) = Json::<ControlMessage>::from_bytes(payload.as_bytes()).unwrap();
+            let message = quad_rt_message(request).unwrap();
+            assert_eq!(message.receiver_module, format!("voice-{voice}-{target}"));
+            assert_eq!(format!("{:?}", message.value), parameter);
+        }
+    }
+}
+
+#[test]
+fn maps_mixer_channels_and_shared_effects() {
+    for channel in 1..=4 {
+        let message = quad_rt_message(number(&format!("mixer-channel-{channel}"), 0.5)).unwrap();
+        assert_eq!(message.receiver_module, "mixer");
+        assert!(matches!(message.value, Parameter::ChannelGain(index, 0.5) if index == channel));
+    }
+    let controls = [
+        ("chorus-rate", "chorus", "Frequency(0.5)"),
+        ("chorus-depth", "chorus", "Depth(0.5)"),
+        ("chorus-mix", "chorus", "Mix(0.5)"),
+        ("reverb-room", "reverb", "RoomSize(0.5)"),
+        ("reverb-damping", "reverb", "Damping(0.5)"),
+        ("reverb-mix", "reverb", "Mix(0.5)"),
+    ];
+    for (id, target, parameter) in controls {
+        let message = quad_rt_message(number(id, 0.5)).unwrap();
+        assert_eq!(message.receiver_module, target);
+        assert_eq!(format!("{:?}", message.value), parameter);
+    }
+}
+
+#[test]
+fn validates_control_types_and_ranges() {
+    for (id, value) in [
+        ("voice-1-osc-voices", "1.5"),
+        ("voice-1-osc-voices", "9"),
+        ("voice-1-osc-gate", "1"),
+        ("voice-1-osc-waveform", r#""noise""#),
+        ("voice-1-filter-cutoff", "0"),
+        ("voice-1-filter-resonance", "-1"),
+        ("voice-1-envelope-attack", "-0.1"),
+        ("mixer-channel-1", "1.1"),
+        ("chorus-depth", r#""0.4""#),
+    ] {
+        let payload = format!(r#"{{"id":"{id}","value":{value}}}"#);
+        let Json(request) = Json::<ControlMessage>::from_bytes(payload.as_bytes()).unwrap();
+        assert!(matches!(quad_rt_message(request), Err(StatusCode::BAD_REQUEST)), "{id}");
+    }
+}
+
+#[tokio::test]
+async fn queues_voice_changes_directly() {
+    let (sender, receiver) = sync_channel(1);
+    let request = Json(number("voice-4-filter-cutoff", 1500.0));
+    assert_eq!(quad_control(State(sender), request).await, Ok(StatusCode::NO_CONTENT));
+    let message = receiver.try_recv().unwrap();
+    assert_eq!(message.receiver_module, "voice-4-filter");
+    assert!(matches!(message.value, Parameter::Frequency(1500.0)));
 }
 
 #[tokio::test]
@@ -32,7 +115,7 @@ async fn master_volume_can_mute_and_restore_audio() {
     let mut output = [0.0; 2];
 
     for gain in [0.0, 0.5] {
-        let request = ControlMessage { id: "master-volume".into(), value: gain };
+        let request = number("master-volume", gain);
         assert_eq!(quad_control(State(sender.clone()), Json(request)).await, Ok(StatusCode::NO_CONTENT));
         let message = receiver.try_recv().unwrap();
         assert_eq!(message.receiver_module, master.name());
@@ -45,7 +128,7 @@ async fn master_volume_can_mute_and_restore_audio() {
 #[tokio::test]
 async fn reports_an_unavailable_audio_queue() {
     let (sender, receiver) = sync_channel(0);
-    let request = || Json(ControlMessage { id: "master-volume".into(), value: 0.5 });
+    let request = || Json(number("master-volume", 0.5));
     assert_eq!(quad_control(State(sender.clone()), request()).await, Err(StatusCode::SERVICE_UNAVAILABLE));
     drop(receiver);
     assert_eq!(quad_control(State(sender), request()).await, Err(StatusCode::SERVICE_UNAVAILABLE));
