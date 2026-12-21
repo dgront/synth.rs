@@ -8,9 +8,10 @@ use axum::extract::State;
 use axum::http::{header, StatusCode};
 use axum::response::Html;
 use axum::routing::{get, post};
-use axum::Router;
+use axum::{Json, Router};
 use clap::{Parser, ValueEnum};
-use synth::modules::RtMessage;
+use serde::Deserialize;
+use synth::modules::{Parameter, RtMessage};
 use synth::Synthesizer;
 use tokio::net::TcpListener;
 
@@ -58,9 +59,25 @@ async fn quad_script() -> impl axum::response::IntoResponse {
     )
 }
 
-async fn quad_control(State(_audio): State<SyncSender<RtMessage>>, message: String) -> StatusCode {
-    println!("QUAD control {message:?}");
-    StatusCode::NO_CONTENT
+#[derive(Deserialize)]
+struct ControlMessage {
+    id: String,
+    value: f64,
+}
+
+fn quad_rt_message(message: ControlMessage) -> Result<RtMessage, StatusCode> {
+    let ControlMessage { id, value } = message;
+    match id.as_str() {
+        "master-volume" if (0.0..=1.0).contains(&value) => Ok(RtMessage::new("master", Parameter::Gain(value))),
+        "master-volume" => Err(StatusCode::BAD_REQUEST),
+        _ => Err(StatusCode::NOT_FOUND),
+    }
+}
+
+async fn quad_control(State(audio): State<SyncSender<RtMessage>>, Json(message): Json<ControlMessage>) -> Result<StatusCode, StatusCode> {
+    let message = quad_rt_message(message)?;
+    audio.try_send(message).map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 fn start_audio(patch: &'static str) -> io::Result<SyncSender<RtMessage>> {
@@ -104,3 +121,7 @@ async fn main() -> io::Result<()> {
     }
     axum::serve(listener, app).await
 }
+
+#[cfg(test)]
+#[path = "../tests/synth_web/control.rs"]
+mod tests;

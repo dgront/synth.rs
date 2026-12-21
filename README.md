@@ -39,7 +39,7 @@ The instrument and port default to `quad` and `8080`.
 
 Starting `synth_web` plays Glass Geometry through the host's audio output. Stop the server and playback with Ctrl+C.
 
-Drag knobs and faders vertically. The interface updates during the drag and sends the final value on release. Switches and selectors send changes immediately. The server logs each control message and acknowledges it with HTTP 204. Applying web controls to playback and handling presets are pending.
+Drag knobs and faders vertically. Master Volume updates during the drag and commits its final value on release. The master VCA applies each gain on the next audio block. Other knobs and faders send on release, and switches and selectors send immediately. Other playback controls and presets are pending.
 
 You can also play Glass Geometry from the command-line synth.
 

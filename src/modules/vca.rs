@@ -4,7 +4,7 @@ use log::info;
 use crate::Module;
 use crate::modules::{Input, Parameter};
 
-/// Scales audio by a base gain and an optional per-sample gain signal.
+/// Scales audio by a base gain and an optional per-sample gain signal such as LFO.
 pub struct VCA {
     /// Gain multiplier: 0.0 = silence, 1.0 = unity gain.
     ///

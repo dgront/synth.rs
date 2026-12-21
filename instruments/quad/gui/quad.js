@@ -4,6 +4,7 @@
     var panel = document.getElementById("quad");
     var drag = null;
     var pending = [];
+    var volumeInterval = 30;
     var notes = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
     // Minimum, maximum, increment, and optional display unit.
     var percent = [0, 1, 0.01, "%"];
@@ -48,7 +49,16 @@
 
     function send(id, value) {
         if (window.location.protocol === "file:") { return; }
-        pending.push(JSON.stringify({ id: id, value: value }));
+        if (id === "master-volume") {
+            // Index zero is already in flight.
+            for (var index = 1; index < pending.length; index += 1) {
+                if (pending[index].id === id) {
+                    pending.splice(index, 1);
+                    break;
+                }
+            }
+        }
+        pending.push({ id: id, value: value });
         if (pending.length === 1) { sendNext(); }
     }
 
@@ -62,7 +72,7 @@
             pending.shift();
             if (pending.length) { sendNext(); }
         };
-        request.send(pending[0]);
+        request.send(JSON.stringify(pending[0]));
     }
 
     function sequenceId(control) {
@@ -145,7 +155,10 @@
             control: control,
             value: control.value,
             y: touch ? touch.clientY : event.clientY,
-            touchId: touch ? touch.identifier : null
+            touchId: touch ? touch.identifier : null,
+            lastVolume: control.value,
+            lastVolumeTime: -Infinity,
+            volumeTimer: null
         };
     }
 
@@ -163,18 +176,41 @@
         var span = control.range[1] - control.range[0];
         var travel = control.kind === "fader" ? 62 : 140;
         update(control, drag.value + (drag.y - point.clientY) * span / travel);
+        if (control.kind === "master-volume" && control.value !== drag.lastVolume && drag.volumeTimer === null) {
+            var delay = volumeInterval - (Date.now() - drag.lastVolumeTime);
+            if (delay <= 0) {
+                sendDragVolume();
+            } else {
+                drag.volumeTimer = setTimeout(sendDragVolume, delay);
+            }
+        }
+    }
+
+    function sendDragVolume() {
+        drag.volumeTimer = null;
+        var value = drag.control.value;
+        if (value === drag.lastVolume) { return; }
+        drag.lastVolume = value;
+        drag.lastVolumeTime = Date.now();
+        send(drag.control.element.id, value);
+    }
+
+    function endDrag(cancelled) {
+        var control = drag.control;
+        if (cancelled) { update(control, drag.value); }
+        if (control.kind === "master-volume") {
+            if (drag.volumeTimer !== null) { clearTimeout(drag.volumeTimer); }
+            sendDragVolume();
+        } else if (!cancelled && control.value !== drag.value) {
+            send(control.element.id, control.value);
+        }
+        drag = null;
     }
 
     function finishDrag(event) {
         if (!dragPoint(event)) { return; }
         event.preventDefault();
-        var control = drag.control;
-        if (event.type === "touchcancel") {
-            update(control, drag.value);
-        } else if (control.value !== drag.value) {
-            send(control.element.id, control.value);
-        }
-        drag = null;
+        endDrag(event.type === "touchcancel");
     }
 
     function stepWithKey(event) {
@@ -243,9 +279,7 @@
     document.addEventListener("mousemove", moveDrag, false);
     document.addEventListener("mouseup", finishDrag, false);
     window.addEventListener("blur", function () {
-        if (!drag) { return; }
-        update(drag.control, drag.value);
-        drag = null;
+        if (drag) { endDrag(true); }
     }, false);
 
     var gates = panel.querySelectorAll(".osc-gate button");

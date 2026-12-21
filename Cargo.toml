@@ -4,14 +4,15 @@ version = "0.1.0"
 edition = "2021"
 
 [features]
-web = ["dep:askama", "dep:axum", "dep:tokio"]
+web = ["dep:askama", "dep:axum", "dep:serde", "dep:tokio"]
 
 [dependencies]
 askama = { version = "0.14", optional = true }
-axum = { version = "0.8", default-features = false, features = ["http1", "tokio"], optional = true }
+axum = { version = "0.8", default-features = false, features = ["http1", "json", "tokio"], optional = true }
 clap = { version = "4", features = ["derive"] }
 log = "0.4.29"
 env_logger = "0.11"
+serde = { version = "1", features = ["derive"], optional = true }
 tokio = { version = "1", features = ["macros", "net", "rt"], optional = true }
 toml = { version = "0.8", default-features = false, features = ["parse"] }
 
