@@ -3,21 +3,21 @@ use std::net::Ipv4Addr;
 use std::sync::mpsc::{sync_channel, SyncSender};
 use std::thread;
 
-use askama::Template;
-use axum::extract::State;
-use axum::http::{header, StatusCode};
-use axum::response::Html;
 use axum::routing::{get, post};
-use axum::{Json, Router};
+use axum::{Router};
 use clap::{Parser, ValueEnum};
 use synth::modules::RtMessage;
 use synth::Synthesizer;
 use tokio::net::TcpListener;
 
+// --- Code related to the Quad instrument interface is in a separate module ---
 #[path = "web/quad.rs"]
 mod quad;
-use quad::{quad_rt_message, ControlMessage};
+use crate::quad::{quad_control, quad_index_html, quad_script, quad_stylesheet};
 
+/// List of supported instruments.
+///
+/// Each variant corresponds to a specific synthesizer interface that can be served by this application.
 #[derive(Clone, Copy, ValueEnum)]
 enum Instrument {
     Quad,
@@ -39,34 +39,6 @@ struct Args {
     bind: Ipv4Addr,
 }
 
-#[derive(Template)]
-#[template(path = "quad/gui/index.html")]
-struct QuadPage;
-
-async fn quad_index() -> Result<Html<String>, StatusCode> {
-    let page = QuadPage.render().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
-    Ok(Html(page))
-}
-
-async fn quad_stylesheet() -> impl axum::response::IntoResponse {
-    (
-        [(header::CONTENT_TYPE, "text/css; charset=utf-8")],
-        include_str!("../instruments/quad/gui/style.css"),
-    )
-}
-
-async fn quad_script() -> impl axum::response::IntoResponse {
-    (
-        [(header::CONTENT_TYPE, "application/javascript; charset=utf-8")],
-        include_str!("../instruments/quad/gui/quad.js"),
-    )
-}
-
-async fn quad_control(State(audio): State<SyncSender<RtMessage>>, Json(message): Json<ControlMessage>) -> Result<StatusCode, StatusCode> {
-    let message = quad_rt_message(message)?;
-    audio.try_send(message).map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
-    Ok(StatusCode::NO_CONTENT)
-}
 
 fn start_audio(patch: &'static str) -> io::Result<SyncSender<RtMessage>> {
     let (ready, startup) = sync_channel(1);
@@ -94,7 +66,7 @@ async fn main() -> io::Result<()> {
         Instrument::Quad => {
             let audio = start_audio(include_str!("../instruments/quad/glass_geometry.toml"))?;
             Router::new()
-                .route("/", get(quad_index))
+                .route("/", get(quad_index_html))
                 .route("/style.css", get(quad_stylesheet))
                 .route("/quad.js", get(quad_script))
                 .route("/control", post(quad_control))

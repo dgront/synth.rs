@@ -1,15 +1,30 @@
-use std::ops::RangeInclusive;
+//! This module implements the web interface for the Quad synthesizer.
+//!
 
-use axum::http::StatusCode;
+use std::ops::RangeInclusive;
+use std::sync::mpsc::SyncSender;
+use askama::Template;
+use axum::extract::State;
+use axum::http::{header, StatusCode};
+use axum::Json;
+use axum::response::Html;
 use serde::Deserialize;
 use synth::modules::{Parameter, RtMessage};
 
+#[derive(Template)]
+#[template(path = "quad/gui/index.html")]
+struct QuadPage;
+
+/// Represents a control message received from the Quad web interface
 #[derive(Deserialize)]
 pub(super) struct ControlMessage {
     pub(super) id: String,
     pub(super) value: ControlValue,
 }
 
+/// Represents a control value received from the Quad web interface.
+///
+/// This enum stores the value received from a control message along with its type (number, boolean, or text).
 #[derive(Deserialize)]
 #[serde(untagged)]
 pub(super) enum ControlValue {
@@ -19,6 +34,7 @@ pub(super) enum ControlValue {
 }
 
 impl ControlValue {
+    /// Converts the control value to a `f64` number, ensuring it falls within the specified range.
     fn number(self, range: RangeInclusive<f64>) -> Result<f64, StatusCode> {
         match self {
             Self::Number(value) if range.contains(&value) => Ok(value),
@@ -26,10 +42,17 @@ impl ControlValue {
         }
     }
 
+    /// Converts the control value to a `usize` number, ensuring it falls within the specified range.
     fn integer(self, range: RangeInclusive<f64>) -> Result<usize, StatusCode> {
         let value = self.number(range)?;
         if value.fract() == 0.0 { Ok(value as usize) } else { Err(StatusCode::BAD_REQUEST) }
     }
+}
+
+pub(super) async fn quad_control(State(audio): State<SyncSender<RtMessage>>, Json(message): Json<ControlMessage>) -> Result<StatusCode, StatusCode> {
+    let message = quad_rt_message(message)?;
+    audio.try_send(message).map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
+    Ok(StatusCode::NO_CONTENT)
 }
 
 pub(super) fn quad_rt_message(message: ControlMessage) -> Result<RtMessage, StatusCode> {
@@ -40,7 +63,7 @@ pub(super) fn quad_rt_message(message: ControlMessage) -> Result<RtMessage, Stat
         return voice_message(voice, value);
     }
     if let Some(channel) = id.strip_prefix("mixer-channel-") {
-        let channel = quad_index(channel)?;
+        let channel = voice_index::<4>(channel)?;
         return Ok(RtMessage::new("mixer", ChannelGain(channel, value.number(0.0..=1.0)?)));
     }
 
@@ -57,11 +80,11 @@ pub(super) fn quad_rt_message(message: ControlMessage) -> Result<RtMessage, Stat
     Ok(RtMessage::new(module, parameter))
 }
 
-fn voice_message(id: &str, value: ControlValue) -> Result<RtMessage, StatusCode> {
+pub(super) fn voice_message(id: &str, value: ControlValue) -> Result<RtMessage, StatusCode> {
     use Parameter::*;
 
     let (index, control) = id.split_once('-').ok_or(StatusCode::NOT_FOUND)?;
-    let voice = quad_index(index)?;
+    let voice = voice_index::<4>(index)?;
     let (section, parameter) = match control {
         "osc-voices" => ("osc", Voices(value.integer(1.0..=8.0)?)),
         "osc-detune" => ("osc", Detune(value.number(0.0..=2.0)?)),
@@ -86,9 +109,35 @@ fn voice_message(id: &str, value: ControlValue) -> Result<RtMessage, StatusCode>
     Ok(RtMessage::new(format!("voice-{voice}-{section}"), parameter))
 }
 
-fn quad_index(index: &str) -> Result<usize, StatusCode> {
+/// Extracts an integer (the voice index) from a string and returns it as a `usize` if found
+///
+/// Otherwise, results in `Err(StatusCode::NOT_FOUND)`.
+///
+fn voice_index<const N: usize>(index: &str) -> Result<usize, StatusCode> {
     match index.as_bytes() {
-        [digit @ b'1'..=b'4'] => Ok(usize::from(digit - b'0')),
+        [digit @ b'1'..=b'9'] if usize::from(digit - b'0') <= N => Ok(usize::from(digit - b'0')),
         _ => Err(StatusCode::NOT_FOUND),
     }
+}
+
+/// Serves the HTML page for the Quad synthesizer interface.
+pub(super) async fn quad_index_html() -> Result<Html<String>, StatusCode> {
+    let page = QuadPage.render().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    Ok(Html(page))
+}
+
+/// Serves the CSS stylesheet for the Quad synthesizer interface.
+pub(super) async fn quad_stylesheet() -> impl axum::response::IntoResponse {
+    (
+        [(header::CONTENT_TYPE, "text/css; charset=utf-8")],
+        include_str!("../../instruments/quad/gui/style.css"),
+    )
+}
+
+/// Serves the JavaScript for the Quad synthesizer interface.
+pub(super) async fn quad_script() -> impl axum::response::IntoResponse {
+    (
+        [(header::CONTENT_TYPE, "application/javascript; charset=utf-8")],
+        include_str!("../../instruments/quad/gui/quad.js"),
+    )
 }
