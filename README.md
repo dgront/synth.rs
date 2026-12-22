@@ -1,6 +1,8 @@
 # synth.rs
 
-A modular software synthesizer written in Rust. Audio is generated in real time at 48 kHz in mono.
+A versatile modular software synthesizer written in Rust with web GUI support. 
+
+It features a variety of modules, including oscillators, filters, envelopes, LFOs, mixers, and effects. The synthesizer can be controlled via a web interface or through command-line patches defined in TOML files. 
 
 ## Get started
 
@@ -32,19 +34,16 @@ See the [sound module reference](docs/modules.md) for all implemented modules, t
 ```sh
 cargo run --features web --bin synth_web -- --instrument quad --port 8080
 ```
+or just:
+```sh
+./target/release/synth_web
+```
 
-On an iPad on the same network, open the host's LAN IP and port in Safari, for example `http://192.168.1.20:8080/`. The server listens on all IPv4 interfaces by default. To listen on a specific interface, pass its address with `--bind`, for example `--bind 192.168.1.20`.
+On a device on the same network, open the host's LAN IP and port in Safari, for example `http://192.168.1.20:8080/`. The server listens on all IPv4 interfaces by default. To listen on a specific interface, pass its address with `--bind`, for example `--bind 192.168.1.20`.
 
 The instrument and port default to `quad` and `8080`.
 
 Starting `synth_web` plays Glass Geometry through the host's audio output. Stop the server and playback with Ctrl+C.
 
-Drag knobs and faders vertically. Master Volume updates during the drag and commits its final value on release. The master VCA applies each gain on the next audio block. Other knobs and faders send on release, and switches and selectors send immediately. Other playback controls and presets are pending.
+Drag knobs and faders vertically, the instrument's controls updates during the drag. 
 
-You can also play Glass Geometry from the command-line synth.
-
-```sh
-cargo run --release --bin synth -- instruments/quad/glass_geometry.toml
-```
-
-The first two voices play and the other two have empty sequencers. The filter ENV control maps to `depth`. A depth of zero holds the cutoff at its base value while keeping the envelope connection and its control of the VCA.
