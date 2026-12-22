@@ -3,6 +3,46 @@
 # AD pluck + AR ambient pad
 
 # =========================
+# SEQUENCER 1 — GLASS
+# =========================
+
+[[modules]]
+kind = "sequencer"
+name = "Sequencer1"
+bpm = 90.0
+steps_per_beat = 2
+frequency_targets = ["Glass"]
+gate_targets = ["GlassEnv"]
+steps = [
+    { note = "D5", gate = 0.15 },
+    { note = "A4", gate = 0.80 },
+    { note = "F5", gate = 0.15 },
+    { note = "E5", gate = 0.80 },
+    { note = "C5", gate = 0.15 },
+    { note = "A4", gate = 0.80 },
+    { note = "G4", gate = 0.15 },
+    { note = "A4", gate = 0.80 },
+]
+
+# =========================
+# SEQUENCER 2 — MIST
+# =========================
+
+[[modules]]
+kind = "sequencer"
+name = "Sequencer2"
+bpm = 11.25
+steps_per_beat = 1 # Preserves the original 32-beat loop at 90 BPM.
+frequency_targets = ["Mist"]
+gate_targets = ["MistEnv"]
+steps = [
+    { note = "D3", gate = 0.75 },
+    { note = "Bb2", gate = 0.75 },
+    { note = "G2", gate = 0.75 },
+    { note = "A2", gate = 0.75 },
+]
+
+# =========================
 # VOICE 1 — GLASS
 # =========================
 
@@ -98,94 +138,65 @@ mix = 0.32
 # =========================
 
 [[connections]]
-module = "Glass"
+module = "Sequencer1"
 output = 0
 
 [[connections]]
-module = "GlassEnv"
+module = "Sequencer2"
 output = 1
 
 [[connections]]
-module = "GlassFilter"
+module = "Glass"
 output = 2
-inputs = { audio_in = 0, frequency = 1 }
+
+[[connections]]
+module = "GlassEnv"
+output = 3
+
+[[connections]]
+module = "GlassFilter"
+output = 4
+inputs = { audio_in = 2, frequency = 3 }
 
 [[connections]]
 module = "GlassVCA"
-output = 3
-inputs = { audio_in = 2, gain = 1 }
+output = 5
+inputs = { audio_in = 4, gain = 3 }
 
 [[connections]]
 module = "MistLFO"
-output = 4
-
-[[connections]]
-module = "Mist"
-output = 5
-inputs = { frequency = 4 }
-
-[[connections]]
-module = "MistEnv"
 output = 6
 
 [[connections]]
-module = "MistFilter"
+module = "Mist"
 output = 7
-inputs = { audio_in = 5, frequency = 6 }
+inputs = { frequency = 6 }
+
+[[connections]]
+module = "MistEnv"
+output = 8
+
+[[connections]]
+module = "MistFilter"
+output = 9
+inputs = { audio_in = 7, frequency = 8 }
 
 [[connections]]
 module = "MistVCA"
-output = 8
-inputs = { audio_in = 7, gain = 6 }
+output = 10
+inputs = { audio_in = 9, gain = 8 }
 
 [[connections]]
 module = "Mix"
-output = 9
-inputs = { audio_in_1 = 3, audio_in_2 = 8 }
+output = 11
+inputs = { audio_in_1 = 5, audio_in_2 = 10 }
 
 [[connections]]
 module = "Chorus"
-output = 10
-inputs = { audio_in = 9 }
+output = 12
+inputs = { audio_in = 11 }
 
 [[connections]]
 module = "Reverb"
-output = 11
-inputs = { audio_in = 10 }
-
-# =========================
-# SEQUENCER 1 — GLASS
-# =========================
-
-[[sequencers]]
-bpm = 90.0
-beats_per_bar = 4
-frequency_targets = ["Glass"]
-gate_targets = ["GlassEnv"]
-steps = [
-    { note = "D5", gate = 0.15 },
-    { note = "A4", gate = 0.80 },
-    { note = "F5", gate = 0.15 },
-    { note = "E5", gate = 0.80 },
-    { note = "C5", gate = 0.15 },
-    { note = "A4", gate = 0.80 },
-    { note = "G4", gate = 0.15 },
-    { note = "A4", gate = 0.80 },
-]
-
-# =========================
-# SEQUENCER 2 — MIST
-# =========================
-
-[[sequencers]]
-bpm = 90.0
-beats_per_bar = 32
-frequency_targets = ["Mist"]
-gate_targets = ["MistEnv"]
-steps = [
-    { note = "D3", gate = 0.75 },
-    { note = "Bb2", gate = 0.75 },
-    { note = "G2", gate = 0.75 },
-    { note = "A2", gate = 0.75 },
-]
-
+output = 13
+inputs = { audio_in = 12 }

@@ -1,6 +1,36 @@
 # Midnight Pulse
 # Atmospheric retro synth arpeggio
-# A minor, 112 BPM
+# A minor, 56 BPM
+
+[[modules]]
+kind = "sequencer"
+name = "Sequencer1"
+bpm = 56.0
+steps_per_beat = 4
+frequency_targets = ["Wave1"]
+gate_targets = ["Env1"]
+
+steps = [
+    { note = "A2", gate = 0.45 },
+    { note = "A3", gate = 0.30 },
+    { note = "E4", gate = 0.40 },
+    { frequency = 0.0, gate = 0.00 }, # Rest
+
+    { note = "A2", gate = 0.45 },
+    { note = "C4", gate = 0.35 },
+    { note = "G4", gate = 0.40 },
+    { frequency = 0.0, gate = 0.00 }, # Rest
+
+    { note = "A2", gate = 0.45 },
+    { note = "A3", gate = 0.30 },
+    { note = "A4", gate = 0.50 },
+    { note = "E4", gate = 0.30 },
+
+    { frequency = 0.0, gate = 0.00 }, # Rest
+    { note = "G4", gate = 0.35 },
+    { note = "C4", gate = 0.40 },
+    { frequency = 0.0, gate = 0.00 }, # Rest
+]
 
 [[modules]]
 kind = "unison_oscillator"
@@ -46,63 +76,36 @@ damping = 0.35
 mix = 0.4
 
 # Signal processing graph
-
 [[connections]]
-module = "Wave1"
+module = "Sequencer1"
 output = 0
 
 [[connections]]
-module = "Env1"
+module = "Wave1"
 output = 1
 
 [[connections]]
-module = "Filter1"
+module = "Env1"
 output = 2
-inputs = { audio_in = 0, frequency = 1 }
+
+[[connections]]
+module = "Filter1"
+output = 3
+inputs = { audio_in = 1, frequency = 2 }
 
 [[connections]]
 module = "VCA"
-output = 3
-inputs = { audio_in = 2, gain = 1 }
+output = 4
+inputs = { audio_in = 3, gain = 2 }
 
 [[connections]]
 module = "Chorus"
-output = 4
-inputs = { audio_in = 3 }
-
-[[connections]]
-module = "Reverb"
 output = 5
 inputs = { audio_in = 4 }
 
-[keyboard]
-frequency_targets = ["Wave1"]
-gate_targets = ["Env1"]
+[[connections]]
+module = "Reverb"
+output = 6
+inputs = { audio_in = 5 }
 
-[sequencer]
-bpm = 56.0
-frequency_targets = ["Wave1"]
-gate_targets = ["Env1"]
-
-steps = [
-    { note = "A2", gate = 0.45 },
-    { note = "A3", gate = 0.30 },
-    { note = "E4", gate = 0.40 },
-    { frequency = 0.0, gate = 0.00 }, # Rest
-
-    { note = "A2", gate = 0.45 },
-    { note = "C4", gate = 0.35 },
-    { note = "G4", gate = 0.40 },
-    { frequency = 0.0, gate = 0.00 }, # Rest
-
-    { note = "A2", gate = 0.45 },
-    { note = "A3", gate = 0.30 },
-    { note = "A4", gate = 0.50 },
-    { note = "E4", gate = 0.30 },
-
-    { frequency = 0.0, gate = 0.00 }, # Rest
-    { note = "G4", gate = 0.35 },
-    { note = "C4", gate = 0.40 },
-    { frequency = 0.0, gate = 0.00 }, # Rest
-]
 

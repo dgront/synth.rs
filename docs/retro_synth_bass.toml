@@ -1,52 +1,8 @@
 [[modules]]
-kind = "unison_oscillator"
-name = "Wave1"
-n_voices = 1
-detune_fraction = 0.1
-waveform = "sawtooth"
-gate = true
-
-[[modules]]
-kind = "adsr_envelope"
-name = "Env1"
-attack_time = 0.005
-decay_time = 0.09
-sustain_level = 0.25
-release_time = 0.025
-
-[[modules]]
-kind = "chorus"
-name = "Chorus"
-frequency = 0.15
-depth = 0.1
-mix = 0.3
-
-[[modules]]
-kind = "vca"
-name = "VCA"
-gain = 0.7
-
-[[connections]]
-module = "Wave1"
-output = 0
-
-[[connections]]
-module = "Env1"
-output = 1
-
-[[connections]]
-module = "Chorus"
-output = 2
-inputs = { audio_in = 0 }
-
-[[connections]]
-module = "VCA"
-output = 3
-inputs = { audio_in = 2, gain = 1 }
-
-
-[sequencer]
-bpm = 112.0
+kind = "sequencer"
+name = "Sequencer1"
+bpm = 60.0
+steps_per_beat = 4
 frequency_targets = ["Wave1"]
 gate_targets = ["Env1"]
 
@@ -60,3 +16,55 @@ steps = [
     { note = "A2", gate = 0.40 },
     { note = "G3", gate = 0.60 },
 ]
+
+[[modules]]
+kind = "unison_oscillator"
+name = "Wave1"
+n_voices = 3
+detune_fraction = 0.05
+waveform = "triangle"
+gate = true
+
+[[modules]]
+kind = "adsr_envelope"
+name = "Env1"
+attack_time = 0.002
+decay_time = 0.09
+sustain_level = 0.15
+release_time = 0.01
+
+[[modules]]
+kind = "chorus"
+name = "Chorus"
+frequency = 0.15
+depth = 0.1
+mix = 0.1
+
+[[modules]]
+kind = "vca"
+name = "VCA"
+gain = 0.9
+
+[[connections]]
+module = "Sequencer1"
+output = 0
+
+[[connections]]
+module = "Wave1"
+output = 1
+
+[[connections]]
+module = "Env1"
+output = 2
+
+[[connections]]
+module = "Chorus"
+output = 3
+inputs = { audio_in = 1 }
+
+[[connections]]
+module = "VCA"
+output = 4
+inputs = { audio_in = 3, gain = 2 }
+
+

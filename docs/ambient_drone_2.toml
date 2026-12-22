@@ -3,6 +3,26 @@
 # 24 BPM
 
 # ==========================================
+# Sequencer
+# ==========================================
+
+[[modules]]
+kind = "sequencer"
+name = "Sequencer1"
+bpm = 35.0
+steps_per_beat = 1
+
+frequency_targets = ["Bass", "Warm", "Strings", "Air"]
+gate_targets = ["BassEnv", "WarmEnv", "StringsEnv", "AirEnv"]
+
+steps = [
+    { note = "D4", gate = 0.65 }, # Dm7
+    { note = "C4", gate = 0.60 }, # Cm7
+    { note = "D5", gate = 0.65 }, # Bbm7
+    { note = "A3", gate = 0.55 }, # Am7
+]
+
+# ==========================================
 # Voice 1 — Bass
 # ==========================================
 
@@ -191,31 +211,39 @@ name = "Master"
 gain = 0.7
 
 # ==========================================
+# Connections — the sequencer
+# ==========================================
+
+[[connections]]
+module = "Sequencer1"
+output = 0
+
+# ==========================================
 # Connections — Bass
 # ==========================================
 
 [[connections]]
 module = "BassLFO"
-output = 0
-
-[[connections]]
-module = "BassEnv"
 output = 1
 
 [[connections]]
-module = "Bass"
+module = "BassEnv"
 output = 2
-inputs = { frequency = 0 }
+
+[[connections]]
+module = "Bass"
+output = 3
+inputs = { frequency = 1 }
 
 [[connections]]
 module = "BassFilter"
-output = 3
-inputs = { audio_in = 2 }
+output = 4
+inputs = { audio_in = 3 }
 
 [[connections]]
 module = "BassVCA"
-output = 4
-inputs = { audio_in = 3, gain = 1 }
+output = 5
+inputs = { audio_in = 4, gain = 2 }
 
 # ==========================================
 # Connections — Warm
@@ -223,26 +251,26 @@ inputs = { audio_in = 3, gain = 1 }
 
 [[connections]]
 module = "WarmLFO"
-output = 5
-
-[[connections]]
-module = "WarmEnv"
 output = 6
 
 [[connections]]
-module = "Warm"
+module = "WarmEnv"
 output = 7
-inputs = { frequency = 5 }
+
+[[connections]]
+module = "Warm"
+output = 8
+inputs = { frequency = 6 }
 
 [[connections]]
 module = "WarmFilter"
-output = 8
-inputs = { audio_in = 7, frequency = 6 }
+output = 9
+inputs = { audio_in = 8, frequency = 7 }
 
 [[connections]]
 module = "WarmVCA"
-output = 9
-inputs = { audio_in = 8, gain = 6 }
+output = 10
+inputs = { audio_in = 9, gain = 7 }
 
 # ==========================================
 # Connections — Strings
@@ -250,26 +278,26 @@ inputs = { audio_in = 8, gain = 6 }
 
 [[connections]]
 module = "StringsLFO"
-output = 10
-
-[[connections]]
-module = "StringsEnv"
 output = 11
 
 [[connections]]
-module = "Strings"
+module = "StringsEnv"
 output = 12
-inputs = { frequency = 10 }
+
+[[connections]]
+module = "Strings"
+output = 13
+inputs = { frequency = 11 }
 
 [[connections]]
 module = "StringsFilter"
-output = 13
-inputs = { audio_in = 12, frequency = 11 }
+output = 14
+inputs = { audio_in = 13, frequency = 12 }
 
 [[connections]]
 module = "StringsVCA"
-output = 14
-inputs = { audio_in = 13, gain = 11 }
+output = 15
+inputs = { audio_in = 14, gain = 12 }
 
 # ==========================================
 # Connections — Air
@@ -277,26 +305,26 @@ inputs = { audio_in = 13, gain = 11 }
 
 [[connections]]
 module = "AirLFO"
-output = 15
-
-[[connections]]
-module = "AirEnv"
 output = 16
 
 [[connections]]
-module = "Air"
+module = "AirEnv"
 output = 17
-inputs = { frequency = 15 }
+
+[[connections]]
+module = "Air"
+output = 18
+inputs = { frequency = 16 }
 
 [[connections]]
 module = "AirFilter"
-output = 18
-inputs = { audio_in = 17, frequency = 16 }
+output = 19
+inputs = { audio_in = 18, frequency = 17 }
 
 [[connections]]
 module = "AirVCA"
-output = 19
-inputs = { audio_in = 18, gain = 16 }
+output = 20
+inputs = { audio_in = 19, gain = 17 }
 
 # ==========================================
 # Connections — Mixer and effects
@@ -304,23 +332,23 @@ inputs = { audio_in = 18, gain = 16 }
 
 [[connections]]
 module = "VoiceMixer"
-output = 20
-inputs = { audio_in_1 = 4, audio_in_2 = 9, audio_in_3 = 14, audio_in_4 = 19 }
+output = 21
+inputs = { audio_in_1 = 5, audio_in_2 = 10, audio_in_3 = 15, audio_in_4 = 20 }
 
 [[connections]]
 module = "Chorus"
-output = 21
-inputs = { audio_in = 20 }
-
-[[connections]]
-module = "Reverb"
 output = 22
 inputs = { audio_in = 21 }
 
 [[connections]]
-module = "Master"
+module = "Reverb"
 output = 23
 inputs = { audio_in = 22 }
+
+[[connections]]
+module = "Master"
+output = 24
+inputs = { audio_in = 23 }
 
 # ==========================================
 # Keyboard
@@ -330,19 +358,4 @@ inputs = { audio_in = 22 }
 frequency_targets = ["Bass", "Warm", "Strings", "Air"]
 gate_targets = ["BassEnv", "WarmEnv", "StringsEnv", "AirEnv"]
 
-# ==========================================
-# Sequencer
-# ==========================================
 
-[sequencer]
-bpm = 32.0
-
-frequency_targets = ["Bass", "Warm", "Strings", "Air"]
-gate_targets = ["BassEnv", "WarmEnv", "StringsEnv", "AirEnv"]
-
-steps = [
-    { note = "D4", gate = 0.65 }, # Dm7
-    { note = "C4", gate = 0.60 }, # Cm7
-    { note = "D5", gate = 0.65 }, # Bbm7
-    { note = "A3", gate = 0.55 }, # Am7
-]

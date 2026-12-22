@@ -1,14 +1,11 @@
 use std::{collections::HashMap, fs, io, path::Path};
-
+use std::sync::mpsc::SyncSender;
 use toml::{Table, Value};
 
-use super::{
-    ADEnvelope, ADSREnvelope, AREnvelope, BiquadFilter, Chorus, ExtendedADSREnvelope, Freeverb, Input,
-    LFO, LowPassFilter, Mixer, Module, Oscillator, UnisonOscillator, VCA,
-};
-use crate::io_utils::read_note;
-use crate::settings::DEFAULT_FREQUENCY;
+use super::{ADEnvelope, ADSREnvelope, AREnvelope, BiquadFilter, Chorus, ExtendedADSREnvelope, Freeverb, Input, LFO, LowPassFilter, Mixer, Module, Oscillator, RtMessage, UnisonOscillator, VCA};
+use crate::io_utils::{invalid_data, number, read_note, text};
 use crate::sound::SoundWave;
+use crate::{Sequencer, Step};
 
 /// Initial settings for a synthesizer module.
 #[derive(Debug)]
@@ -97,6 +94,14 @@ pub enum ModuleConfig {
         name: String,
         gain: f64,
     },
+    Sequencer {
+        bpm: f64,
+        steps_per_beat: usize,
+        steps: Vec<Step>,
+        frequency_targets: Vec<String>,
+        gate_targets: Vec<String>,
+        name: String,
+    }
 }
 
 impl ModuleConfig {
@@ -115,12 +120,13 @@ impl ModuleConfig {
             | Self::Mixer { name, .. }
             | Self::LowPassFilter { name, .. }
             | Self::BiquadFilter { name, .. }
+            | Self::Sequencer { name, .. }
             | Self::VCA { name, .. } => name,
         }
     }
 
     /// Constructs the DSP module with the configured initial settings.
-    pub fn build(self) -> io::Result<Box<dyn Module>> {
+    pub fn build(self, tx: SyncSender<RtMessage>) -> io::Result<Box<dyn Module>> {
         let module: Box<dyn Module> = match self {
             Self::UnisonOscillator { name, n_voices, frequency, detune_fraction, gate, waveform, bandlimited } => {
                 if n_voices == 0 {
@@ -184,6 +190,13 @@ impl ModuleConfig {
             Self::BiquadFilter { name, cutoff, resonance, depth } => {
                 Box::new(BiquadFilter::from_attrs(name, cutoff, resonance, depth))
             }
+            Self::Sequencer { bpm, steps_per_beat, steps, frequency_targets, gate_targets, name } => {
+                let mut sequencer =
+                    Box::new(Sequencer::from_attrs(name, tx, bpm, steps_per_beat, steps));
+                frequency_targets.iter().for_each(|target| sequencer.connect_frequency(target));
+                gate_targets.iter().for_each(|target| sequencer.connect_gate(target));
+                sequencer
+            }
             Self::VCA { name, gain } => Box::new(VCA::from_attrs(gain, name)),
         };
         Ok(module)
@@ -206,7 +219,7 @@ impl ModuleConfig {
             "unison_oscillator" => Self::UnisonOscillator {
                 name,
                 n_voices: positive_usize(table, "n_voices")?,
-                frequency: oscillator_frequency(table)?,
+                frequency: read_note(table, "note", "frequency")?,
                 detune_fraction: number(table, "detune_fraction")?,
                 gate: if table.contains_key("gate") { gate(table)? } else { false },
                 waveform: if table.contains_key("waveform") {
@@ -218,7 +231,7 @@ impl ModuleConfig {
             },
             "oscillator" => Self::Oscillator {
                 name,
-                frequency: oscillator_frequency(table)?,
+                frequency: read_note(table, "note", "frequency")?,
                 frequency_ratio: if table.contains_key("frequency_ratio") {
                     number(table, "frequency_ratio")?
                 } else {
@@ -279,12 +292,12 @@ impl ModuleConfig {
             "mixer" => Self::Mixer { name, gains: mixer_gains(table)? },
             "low_pass_filter" => Self::LowPassFilter {
                 name,
-                cutoff: cutoff(table)?,
+                cutoff: read_note(table, "note", "frequency")?,
                 depth: number(table, "depth")?,
             },
             "biquad_filter" => Self::BiquadFilter {
                 name,
-                cutoff: cutoff(table)?,
+                cutoff: read_note(table, "note", "frequency")?,
                 resonance: number(table, "resonance")?,
                 depth: number(table, "depth")?,
             },
@@ -292,6 +305,33 @@ impl ModuleConfig {
                 name,
                 gain: number(table, "gain")?,
             },
+            "sequencer" => {
+                let bpm = number(table, "bpm")?;
+                let steps_per_beat = positive_usize(table, "steps_per_beat")?;
+                let steps = sequencer_steps(table)?;
+                let frequency_targets = table.get("frequency_targets")
+                    .and_then(Value::as_array)
+                    .ok_or_else(|| invalid_data("frequency_targets must be an array"))?
+                    .iter()
+                    .map(|value| value.as_str().map(|s| s.to_owned())
+                        .ok_or_else(|| invalid_data("frequency_targets must be an array of strings")))
+                    .collect::<io::Result<Vec<String>>>()?;
+                let gate_targets = table.get("gate_targets")
+                    .and_then(Value::as_array)
+                    .ok_or_else(|| invalid_data("gate_targets must be an array"))?
+                    .iter()
+                    .map(|value| value.as_str().map(|s| s.to_owned())
+                        .ok_or_else(|| invalid_data("gate_targets must be an array of strings")))
+                    .collect::<io::Result<Vec<String>>>()?;
+                Self::Sequencer {
+                    bpm,
+                    steps_per_beat,
+                    steps,
+                    frequency_targets,
+                    gate_targets,
+                    name,
+                }
+            }
             _ => return Err(invalid_data(format!("unknown module kind {kind:?}"))),
         })
     }
@@ -324,33 +364,6 @@ pub fn modules_from_toml_table(patch: &Table) -> io::Result<Vec<ModuleConfig>> {
 }
 
 // --- helper functions for reading module parameters from TOML tables ---
-fn text<'a>(table: &'a Table, key: &str) -> io::Result<&'a str> {
-    table.get(key).and_then(Value::as_str)
-        .ok_or_else(|| invalid_data(format!("{key} must be a string")))
-}
-
-fn number(table: &Table, key: &str) -> io::Result<f64> {
-    let value = table.get(key).and_then(|value| {
-        value.as_float().or_else(|| value.as_integer().map(|n| n as f64))
-    });
-    value.filter(|value| value.is_finite())
-        .ok_or_else(|| invalid_data(format!("{key} must be a finite number")))
-}
-
-fn oscillator_frequency(table: &Table) -> io::Result<f64> {
-    if let Some(frequency) = read_note(table, "note", "frequency")? {
-        return Ok(frequency);
-    }
-    if table.contains_key("frequency") {
-        number(table, "frequency")
-    } else {
-        Ok(DEFAULT_FREQUENCY)
-    }
-}
-
-fn cutoff(table: &Table) -> io::Result<f64> {
-    read_note(table, "cutoff_note", "cutoff")?.map_or_else(|| number(table, "cutoff"), Ok)
-}
 
 fn positive_usize(table: &Table, key: &str) -> io::Result<usize> {
     let value = table.get(key).and_then(Value::as_integer).filter(|&value| value > 0);
@@ -392,6 +405,25 @@ fn mixer_gains(table: &Table) -> io::Result<HashMap<usize, f32>> {
     }).collect()
 }
 
-fn invalid_data(message: impl Into<String>) -> io::Error {
-    io::Error::new(io::ErrorKind::InvalidData, message.into())
+fn sequencer_steps(table: &Table) -> io::Result<Vec<Step>> {
+    let steps = table.get("steps")
+        .and_then(Value::as_array)
+        .ok_or_else(|| invalid_data("steps must be an array"))?;
+
+    steps.iter().enumerate().map(|(index, step)| {
+        let step_table = step.as_table()
+            .ok_or_else(|| invalid_data(format!("steps[{index}] must be a table")))?;
+        let frequency = read_note(&step_table, "note", "frequency")
+            .map_err(|error| invalid_data(format!("steps[{index}]: {error}")))?;
+        let gate = number(step_table, "gate")?;
+        if !(0.0..=1.0).contains(&gate) {
+            return Err(invalid_data(
+                format!("steps[{index}].gate must be in 0..=1")
+            ));
+        }
+        Ok(Step { frequency, gate, is_enabled: true })
+    }).collect()
 }
+
+
+

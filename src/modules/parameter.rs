@@ -40,6 +40,8 @@ pub enum Parameter {
     Mix(f64),
     RoomSize(f64),
     Damping(f64),
+    Bpm(f64),
+    StepsPerBeat(usize),
 }
 
 impl Parameter {
@@ -75,14 +77,18 @@ impl Parameter {
                 .ok_or_else(|| invalid_value("a finite number"))
         };
 
+        let integer = || {
+            value
+                .parse::<usize>()
+                .ok()
+                .ok_or_else(|| invalid_value("a positive integer"))
+        };
+
         Ok(match name {
             "frequency" => Self::Frequency(number()?),
             "frequency_ratio" => Self::FrequencyRatio(number()?),
             "detune" | "detune_fraction" => Self::Detune(number()?),
-            "voices" | "n_voices" => Self::Voices(
-                value.parse::<usize>().ok().filter(|&count| count > 0)
-                    .ok_or_else(|| invalid_value("a positive integer"))?,
-            ),
+            "voices" | "n_voices" => Self::Voices(integer()?),
             "volume" => Self::Volume(number()?),
             "waveform" => Self::Waveform(value.parse().map_err(invalid_value)?),
             "gate" => Self::Gate(value.parse().map_err(|_| invalid_value("true or false"))?),
@@ -98,6 +104,8 @@ impl Parameter {
             "mix" => Self::Mix(number()?),
             "room_size" => Self::RoomSize(number()?),
             "damping" => Self::Damping(number()?),
+            "bpm" => Self::Bpm(number()?),
+            "steps_per_beat" => Self::StepsPerBeat(integer()?),
             _ => {
                 let channel = name.strip_prefix("gain_").and_then(channel_number)
                     .ok_or_else(|| ParameterParseError::UnknownParameter { name: name.into() })?;

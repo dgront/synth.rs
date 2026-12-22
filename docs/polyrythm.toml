@@ -1,6 +1,39 @@
 # 3:4 polyrhythm at 108 BPM in A major.
 # The low voice plays three steps per beat and the high voice plays four.
 
+# Three steps in one beat.
+[[modules]]
+kind = "sequencer"
+name = "Sequencer1"
+bpm = 108.0
+steps_per_beat = 3
+frequency_targets = ["Low"]
+gate_targets = ["LowEnv"]
+steps = [
+    { note = "A2", gate = 0.55 },
+    { note = "E3", gate = 0.35 },
+    { note = "A2", gate = 0.35 },
+]
+
+# Eight steps in two beats. The two loops restart together every two beats.
+[[modules]]
+kind = "sequencer"
+name = "Sequencer2"
+bpm = 108.0
+steps_per_beat = 4
+frequency_targets = ["High"]
+gate_targets = ["HighEnv"]
+steps = [
+    { note = "E5",  gate = 0.65 },
+    { note = "A5",  gate = 0.25 },
+    { note = "G#5", gate = 0.25 },
+    { note = "C#5", gate = 0.25 },
+    { note = "E5",  gate = 0.65 },
+    { note = "A5",  gate = 0.25 },
+    { note = "G#5", gate = 0.25 },
+    { note = "D5",  gate = 0.25 },
+]
+
 [[modules]]
 kind = "oscillator"
 name = "Low"
@@ -49,61 +82,40 @@ name = "Mix"
 gains = { audio_in_1 = 0.3, audio_in_2 = 0.58 }
 
 [[connections]]
-module = "Low"
+module = "Sequencer1"
 output = 0
 
 [[connections]]
-module = "LowEnv"
+module = "Sequencer2"
 output = 1
 
 [[connections]]
-module = "LowVCA"
+module = "Low"
 output = 2
-inputs = { audio_in = 0, gain = 1 }
 
 [[connections]]
-module = "High"
+module = "LowEnv"
 output = 3
 
 [[connections]]
-module = "HighEnv"
+module = "LowVCA"
 output = 4
+inputs = { audio_in = 2, gain = 3 }
+
+[[connections]]
+module = "High"
+output = 5
+
+[[connections]]
+module = "HighEnv"
+output = 6
 
 [[connections]]
 module = "HighVCA"
-output = 5
-inputs = { audio_in = 3, gain = 4 }
+output = 7
+inputs = { audio_in = 5, gain = 6 }
 
 [[connections]]
 module = "Mix"
-output = 6
-inputs = { audio_in_1 = 2, audio_in_2 = 5 }
-
-# Three steps in one beat.
-[[sequencers]]
-bpm = 108.0
-beats_per_bar = 1
-frequency_targets = ["Low"]
-gate_targets = ["LowEnv"]
-steps = [
-    { note = "A2", gate = 0.55 },
-    { note = "E3", gate = 0.35 },
-    { note = "A2", gate = 0.35 },
-]
-
-# Eight steps in two beats. The two loops restart together every two beats.
-[[sequencers]]
-bpm = 108.0
-beats_per_bar = 2
-frequency_targets = ["High"]
-gate_targets = ["HighEnv"]
-steps = [
-    { note = "E5",  gate = 0.65 },
-    { note = "A5",  gate = 0.25 },
-    { note = "G#5", gate = 0.25 },
-    { note = "C#5", gate = 0.25 },
-    { note = "E5",  gate = 0.65 },
-    { note = "A5",  gate = 0.25 },
-    { note = "G#5", gate = 0.25 },
-    { note = "D5",  gate = 0.25 },
-]
+output = 8
+inputs = { audio_in_1 = 4, audio_in_2 = 7 }
