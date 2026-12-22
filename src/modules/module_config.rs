@@ -212,7 +212,7 @@ impl ModuleConfig {
                 waveform: if table.contains_key("waveform") {
                     waveform(table)?
                 } else {
-                    SoundWave::Sine
+                    SoundWave::Sine     // --- sin() is the default
                 },
                 bandlimited: bandlimited(table)?,
             },
