@@ -140,7 +140,7 @@ impl Sequencer {
         }
     }
 
-    pub(super) fn from_attrs(name: impl Into<String>, tx: SyncSender<RtMessage>,
+    pub(crate) fn from_attrs(name: impl Into<String>, tx: SyncSender<RtMessage>,
                              bpm: f64, beats_per_bar: usize, steps: Vec<Step>) -> Self {
         assert!(bpm > 0.0);
         Self {

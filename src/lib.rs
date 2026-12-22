@@ -5,8 +5,7 @@ pub mod sound;
 
 use modules::Module;
 
-mod sequencer;
-pub use sequencer::{Sequencer, Step};
+pub use modules::sequencer::{Sequencer, Step};
 
 mod io_utils;
 mod notes;

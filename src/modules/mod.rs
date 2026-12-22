@@ -7,7 +7,7 @@ mod parameter;
 pub use parameter::{Parameter, ParameterParseError};
 
 mod module_config;
-pub use module_config::{load_modules, modules_from_toml_table, ModuleConfig};
+pub use module_config::{load_modules, ModuleConfig, modules_from_toml_table};
 
 #[doc(hidden)]
 mod lfo;
@@ -43,6 +43,8 @@ pub use mixer::Mixer;
 
 #[doc(hidden)]
 mod vca;
+pub mod sequencer;
+
 pub use vca::*;
 
 /// Calculates the frequency of a note given a base frequency, an octave ratio, and a detune fraction in semitones.
