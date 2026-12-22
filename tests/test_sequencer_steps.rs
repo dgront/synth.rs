@@ -1,0 +1,51 @@
+use std::collections::HashMap;
+use std::sync::mpsc::sync_channel;
+
+use synth::modules::{Module, Parameter, ParameterParseError};
+use synth::Sequencer;
+
+#[test]
+fn parses_one_based_step_names_and_keeps_mixer_channels_one_based() {
+    assert!(matches!(Parameter::parse_pair("frequency_5", "440"), Ok(Parameter::StepFrequency(4, 440.0))));
+    assert!(matches!(Parameter::parse_pair("gate_4", "0.65"), Ok(Parameter::StepGate(3, 0.65))));
+    assert!(matches!(Parameter::parse_pair("enable_4", "false"), Ok(Parameter::StepEnabled(3, false))));
+    assert!(matches!(Parameter::parse_pair("gain_3", "0.5"), Ok(Parameter::ChannelGain(3, 0.5))));
+
+    for (name, value) in [("frequency_2", "-1"), ("gate_2", "1.1"), ("enable_2", "off")] {
+        assert!(matches!(Parameter::parse_pair(name, value), Err(ParameterParseError::InvalidValue { .. })));
+    }
+    for name in ["frequency_0", "gate_02", "enable_X", "other_2"] {
+        assert!(matches!(Parameter::parse_pair(name, "0"), Err(ParameterParseError::UnknownParameter { .. })));
+    }
+}
+
+#[test]
+fn step_edits_preserve_pitch_and_gate_across_disable_and_enable() {
+    let (sender, receiver) = sync_channel(16);
+    let mut sequencer = Sequencer::new("Track", sender);
+    sequencer.connect_frequency("Osc");
+    sequencer.connect_gate("Env");
+    sequencer.set_steps(vec![(220.0, 0.75), (330.0, 1.0)]);
+    let inputs = HashMap::new();
+    let mut output = [0.0; 3000]; // Half a step at the default tempo and sample rate.
+
+    for (name, value) in [("enable_1", "false"), ("frequency_1", "440"), ("gate_1", "0.5"), ("enable_3", "true")] {
+        sequencer.set_parameter(Parameter::parse_pair(name, value).unwrap());
+    }
+    sequencer.sample(&inputs, &mut output);
+    assert!(matches!(receiver.try_recv().unwrap().value, Parameter::Frequency(330.0)));
+    assert!(matches!(receiver.try_recv().unwrap().value, Parameter::Gate(true)));
+
+    sequencer.set_parameter(Parameter::parse_pair("enable_1", "true").unwrap());
+    sequencer.set_parameter(Parameter::parse_pair("enable_2", "false").unwrap());
+    sequencer.sample(&inputs, &mut output);
+    assert!(matches!(receiver.try_recv().unwrap().value, Parameter::Gate(false)));
+    assert!(matches!(receiver.try_recv().unwrap().value, Parameter::Frequency(440.0)));
+    assert!(matches!(receiver.try_recv().unwrap().value, Parameter::Gate(true)));
+    sequencer.sample(&inputs, &mut output);
+    assert!(matches!(receiver.try_recv().unwrap().value, Parameter::Gate(false)));
+
+    sequencer.set_parameter(Parameter::parse_pair("gate_1", "0").unwrap());
+    sequencer.sample(&inputs, &mut output);
+    assert!(receiver.try_recv().is_err());
+}

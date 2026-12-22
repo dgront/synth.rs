@@ -42,14 +42,21 @@ pub enum Parameter {
     Damping(f64),
     Bpm(f64),
     StepsPerBeat(usize),
+    /// Frequency in hertz for a sequencer step, indexed from zero.
+    StepFrequency(usize, f64),
+    /// Gate fraction for a sequencer step, indexed from zero.
+    StepGate(usize, f64),
+    /// Whether a sequencer step is played, indexed from zero.
+    StepEnabled(usize, bool),
 }
 
 impl Parameter {
     /// Parses a lowercase `snake_case` parameter name and its text value.
     ///
-    /// Surrounding whitespace is ignored. Numbers must be finite, gates use `true`
-    /// or `false`, and waveforms use lowercase names such as `sine` or `sawtooth`.
-    /// Mixer channel gains use names such as `gain_3`.
+    /// Surrounding whitespace is ignored. Numbers must be finite. Plain `gate` and
+    /// step enable values use `true` or `false`. Waveform names use lowercase.
+    /// Mixer channels and sequencer steps use one-based names such as `gain_3`,
+    /// `frequency_4`, `gate_4`, and `enable_4`. Step gate values range from 0 to 1.
     /// For example, `parse_pair("depth", "1.5")` yields `Depth(1.5)`.
     ///
     /// # Examples
@@ -83,6 +90,7 @@ impl Parameter {
                 .ok()
                 .ok_or_else(|| invalid_value("a positive integer"))
         };
+        let boolean = || value.parse::<bool>().map_err(|_| invalid_value("true or false"));
 
         Ok(match name {
             "frequency" => Self::Frequency(number()?),
@@ -91,7 +99,7 @@ impl Parameter {
             "voices" | "n_voices" => Self::Voices(integer()?),
             "volume" => Self::Volume(number()?),
             "waveform" => Self::Waveform(value.parse().map_err(invalid_value)?),
-            "gate" => Self::Gate(value.parse().map_err(|_| invalid_value("true or false"))?),
+            "gate" => Self::Gate(boolean()?),
             "attack" | "attack_time" => Self::Attack(number()?),
             "decay" | "decay_time" => Self::Decay(number()?),
             "decay_level" => Self::DecayLevel(number()?),
@@ -107,13 +115,32 @@ impl Parameter {
             "bpm" => Self::Bpm(number()?),
             "steps_per_beat" => Self::StepsPerBeat(integer()?),
             _ => {
-                let channel = name.strip_prefix("gain_").and_then(channel_number)
-                    .ok_or_else(|| ParameterParseError::UnknownParameter { name: name.into() })?;
-                let gain = number()?;
-                if !(gain as f32).is_finite() {
-                    return Err(invalid_value("a finite 32-bit gain"));
+                let unknown = || ParameterParseError::UnknownParameter { name: name.into() };
+                let (kind, suffix) = name.rsplit_once('_').ok_or_else(unknown)?;
+                let index = channel_number(suffix).ok_or_else(unknown)?;
+                match kind {
+                    "gain" => {
+                        let gain = number()?;
+                        if !(gain as f32).is_finite() { return Err(invalid_value("a finite 32-bit gain")); }
+                        Self::ChannelGain(index, gain)
+                    }
+                    "frequency" => {
+                        let frequency = number()?;
+                        if frequency < 0.0 {
+                            return Err(invalid_value("a nonnegative frequency in Hz"));
+                        }
+                        Self::StepFrequency(index - 1, frequency)
+                    }
+                    "gate" => {
+                        let gate = number()?;
+                        if !(0.0..=1.0).contains(&gate) {
+                            return Err(invalid_value("a gate fraction in 0..=1"));
+                        }
+                        Self::StepGate(index - 1, gate)
+                    }
+                    "enable" => Self::StepEnabled(index - 1, boolean()?),
+                    _ => return Err(unknown()),
                 }
-                Self::ChannelGain(channel, gain)
             }
         })
     }

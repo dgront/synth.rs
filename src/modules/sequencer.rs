@@ -62,6 +62,21 @@ impl Module for Sequencer {
         match value {
             Parameter::Bpm(bpm) => self.set_bpm(bpm),
             Parameter::StepsPerBeat(beats) => self.steps_per_beat = beats,
+            Parameter::StepFrequency(index, frequency) if frequency.is_finite() && frequency >= 0.0 => {
+                if let Some(step) = self.steps.get_mut(index) {
+                    step.frequency = frequency;
+                }
+            }
+            Parameter::StepGate(index, gate) if (0.0..=1.0).contains(&gate) => {
+                if let Some(step) = self.steps.get_mut(index) {
+                    step.gate = gate;
+                }
+            }
+            Parameter::StepEnabled(index, enabled) => {
+                if let Some(step) = self.steps.get_mut(index) {
+                    step.is_enabled = enabled;
+                }
+            }
             _ => {}
         }
     }
