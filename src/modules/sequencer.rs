@@ -86,12 +86,9 @@ impl Module for Sequencer {
     fn sample(&mut self, _inputs: &HashMap<Input, &[f32]>, output: &mut [f32]) {
 
         // Advance to the next step if the current one has ended.
-        let index = if self.phase >= 1.0 {
+        let crossed_boundary = self.phase >= 1.0;
+        let index = if crossed_boundary {
             self.phase -= 1.0;
-            if self.gate_open {
-                self.send_gate(false);
-                self.gate_open = false;
-            }
             self.current_step + 1
         } else {
             self.current_step
@@ -103,29 +100,30 @@ impl Module for Sequencer {
                 self.send_gate(false);
                 self.gate_open = false;
             }
-
             self.phase = 0.0;
             return;
         };
 
         // Handle a step disabled during playback.
-        if next_step != self.current_step {
-            if self.gate_open {
-                self.send_gate(false);
-                self.gate_open = false;
-                self.phase = 0.0;
-            }
-
+        let changed_step = next_step != self.current_step;
+        if changed_step {
             if !self.steps[self.current_step].is_enabled {
                 self.phase = 0.0;
             }
-
             self.current_step = next_step;
         }
 
         // Reevaluate the gate using the current step parameters.
         let step = &self.steps[self.current_step];
         let gate = self.phase < step.gate;
+
+        if gate && (crossed_boundary || changed_step || !self.gate_open) {
+            self.send_frequency(step.frequency);
+        }
+        if gate != self.gate_open {
+            self.send_gate(gate);
+            self.gate_open = gate;
+        }
 
         if gate != self.gate_open {
             if gate { self.send_frequency(step.frequency); }
