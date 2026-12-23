@@ -1,8 +1,13 @@
 use std::collections::HashMap;
+use std::sync::mpsc::sync_channel;
 
-use super::*;
-use crate::quad::ControlValue;
+use axum::extract::State;
+use axum::http::StatusCode;
+use axum::Json;
 use synth::modules::{Input, Module, Parameter, VCA};
+use synth::Sequencer;
+
+use crate::quad::{quad_control, quad_rt_message, ControlMessage, ControlValue};
 
 fn number(id: &str, value: f64) -> ControlMessage {
     ControlMessage { id: id.into(), value: ControlValue::Number(value) }
@@ -24,9 +29,59 @@ fn rejects_invalid_master_volume_and_unmapped_controls() {
         let message = number("master-volume", value);
         assert!(matches!(quad_rt_message(message), Err(StatusCode::BAD_REQUEST)));
     }
-    for id in ["voice-5-filter-cutoff", "mixer-channel-01", "voice-1-osc-tune", "seq-1-step-1-pitch"] {
+    for id in ["voice-5-filter-cutoff", "mixer-channel-01", "voice-1-osc-tune", "seq-1-step-9-pitch"] {
         assert!(matches!(quad_rt_message(number(id, 1.0)), Err(StatusCode::NOT_FOUND)));
     }
+}
+
+#[tokio::test]
+async fn bpm_changes_the_selected_sequencers_step_timing() {
+    let (audio, commands) = sync_channel(1);
+    let (output, events) = sync_channel(2);
+    let mut sequencer = Sequencer::new("seq-3", output);
+    sequencer.connect_frequency("Osc");
+    sequencer.set_steps(vec![(440.0, 1.0), (660.0, 1.0)]);
+    sequencer.set_parameter(Parameter::StepsPerBeat(4));
+    let inputs = HashMap::new();
+    let mut block = [0.0; 3000]; // Half a step at 120 BPM.
+    sequencer.sample(&inputs, &mut block);
+    assert!(matches!(events.try_recv().unwrap().value, Parameter::Frequency(440.0)));
+
+    for bpm in [0.0, 301.0] {
+        let request = Json(number("seq-3-bpm", bpm));
+        assert_eq!(quad_control(State(audio.clone()), request).await, Err(StatusCode::BAD_REQUEST));
+    }
+    let request = Json(number("seq-3-bpm", 240.0));
+    assert_eq!(quad_control(State(audio), request).await, Ok(StatusCode::NO_CONTENT));
+    let command = commands.try_recv().unwrap();
+    assert_eq!(command.receiver_module, sequencer.name());
+    sequencer.set_parameter(command.value);
+
+    sequencer.sample(&inputs, &mut block[..1500]);
+    assert!(events.try_recv().is_err());
+    sequencer.sample(&inputs, &mut block[..1]);
+    assert!(matches!(events.try_recv().unwrap().value, Parameter::Frequency(660.0)));
+}
+
+#[tokio::test]
+async fn queues_sequencer_pitch_gate_and_enabled_edits() {
+    let (sender, receiver) = sync_channel(1);
+    for (field, value) in [("pitch", "440"), ("gate", "0"), ("enable", "false")] {
+        let payload = format!(r#"{{"id":"seq-4-step-8-{field}","value":{value}}}"#);
+        let request = Json::<ControlMessage>::from_bytes(payload.as_bytes()).unwrap();
+        assert_eq!(quad_control(State(sender.clone()), request).await, Ok(StatusCode::NO_CONTENT));
+        let message = receiver.try_recv().unwrap();
+        assert_eq!(message.receiver_module, "seq-4");
+        assert!(matches!(
+            (field, message.value),
+            ("pitch", Parameter::StepFrequency(7, 440.0))
+                | ("gate", Parameter::StepGate(7, 0.0))
+                | ("enable", Parameter::StepEnabled(7, false))
+        ));
+    }
+
+    let invalid = Json(number("seq-4-step-8-gate", -0.05));
+    assert_eq!(quad_control(State(sender), invalid).await, Err(StatusCode::BAD_REQUEST));
 }
 
 #[test]

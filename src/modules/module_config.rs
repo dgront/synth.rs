@@ -421,7 +421,12 @@ fn sequencer_steps(table: &Table) -> io::Result<Vec<Step>> {
                 format!("steps[{index}].gate must be in 0..=1")
             ));
         }
-        Ok(Step { frequency, gate, is_enabled: true })
+        let is_enabled = match step_table.get("enabled") {
+            Some(value) => value.as_bool()
+                .ok_or_else(|| invalid_data(format!("steps[{index}].enabled must be a boolean")))?,
+            None => true,
+        };
+        Ok(Step { frequency, gate, is_enabled })
     }).collect()
 }
 

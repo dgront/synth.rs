@@ -47,3 +47,5 @@ Starting `synth_web` plays Glass Geometry through the host's audio output. Stop 
 
 Drag knobs and faders vertically, the instrument's controls updates during the drag. 
 
+Each sequencer pitch knob moves up to twelve semitones in either direction from A in the selected octave. Changing the octave transposes all eight slots. A gate of `0%` plays a rest. Turn one detent lower to `OFF` to skip the slot, then turn right to add it back as a rest. STEPS shows the number of enabled slots.
+

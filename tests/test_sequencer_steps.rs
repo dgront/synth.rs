@@ -1,8 +1,22 @@
 use std::collections::HashMap;
 use std::sync::mpsc::sync_channel;
 
-use synth::modules::{Module, Parameter, ParameterParseError};
+use synth::modules::{modules_from_toml_table, Module, ModuleConfig, Parameter, ParameterParseError};
 use synth::Sequencer;
+
+#[test]
+fn quad_has_eight_editable_slots_per_track_with_disabled_slots_kept() {
+    let patch = include_str!("../instruments/quad/glass_geometry.toml").parse().unwrap();
+    let modules = modules_from_toml_table(&patch).unwrap();
+    for (track, count) in [8, 5, 0, 0].into_iter().enumerate() {
+        let ModuleConfig::Sequencer { name, steps, .. } = &modules[track] else {
+            panic!("expected a sequencer at track {track}");
+        };
+        assert_eq!(name, &format!("seq-{}", track + 1));
+        assert_eq!(steps.len(), 8);
+        assert_eq!(steps.iter().filter(|step| step.is_enabled).count(), count);
+    }
+}
 
 #[test]
 fn parses_one_based_step_names_and_keeps_mixer_channels_one_based() {

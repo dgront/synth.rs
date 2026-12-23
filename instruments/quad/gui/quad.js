@@ -6,6 +6,8 @@
     var pending = [];
     var volumeInterval = 30;
     var notes = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
+    var gateOff = -0.05;
+    var highestPitch = 8 * 12 + 11;
     // Minimum, maximum, increment, and optional display unit.
     var percent = [0, 1, 0.01, "%"];
     var time = [0, 2, 0.005, "s"];
@@ -22,11 +24,10 @@
         "envelope-attack": time,
         "envelope-decay-release": time,
         "bpm": [20, 300, 1],
-        "steps": [0, 8, 1],
         "beats": [1, 32, 1],
-        "octave": [1, 7, 1],
+        "octave": [0, 8, 1],
         "pitch": [-12, 12, 1],
-        "gate": [0, 1, 0.05, "%"],
+        "gate": [gateOff, 1, 0.05, "%"],
         "fader": percent,
         "chorus-rate": rate,
         "chorus-depth": percent,
@@ -79,15 +80,50 @@
         return control.element.id.split("-").slice(0, 2).join("-");
     }
 
+    function pitchIndex(control, octave) {
+        return octave * 12 + 9 + control.value;
+    }
+
+    function selectedOctave(control) {
+        return controls[sequenceId(control) + "-octave"].value;
+    }
+
+    function sendPitch(control) {
+        var pitch = pitchIndex(control, selectedOctave(control));
+        send(control.element.id, 440 * Math.pow(2, (pitch - 57) / 12));
+    }
+
+    function commitControl(control, previous) {
+        var id = control.element.id;
+        if (control.kind === "pitch") {
+            sendPitch(control);
+        } else if (control.kind === "gate") {
+            var enable = id.slice(0, -4) + "enable";
+            if (control.value === gateOff) {
+                send(enable, false);
+            } else {
+                send(id, control.value);
+                if (previous === gateOff) { send(enable, true); }
+            }
+            var seq = sequenceId(control);
+            var count = 0;
+            for (var index = 1; index <= 8; index += 1) {
+                if (controls[seq + "-step-" + index + "-gate"].value !== gateOff) { count += 1; }
+            }
+            byId(seq + "-steps-value").textContent = count;
+        } else {
+            send(id, control.value);
+        }
+    }
+
     function displayValue(control) {
         var value = control.value;
         var unit = control.range[3];
         if (control.kind === "pitch") {
-            var octave = controls[sequenceId(control) + "-octave"].value;
-            var pitch = octave * 12 + 9 + value;
+            var pitch = pitchIndex(control, selectedOctave(control));
             return notes[pitch % 12] + Math.floor(pitch / 12);
         }
-        if (control.kind === "gate" && value === 0) { return "OFF"; }
+        if (control.kind === "gate" && value === gateOff) { return "OFF"; }
         if (unit === "%") { return Math.round(value * 100) + "%"; }
         return value + (unit || "");
     }
@@ -110,15 +146,19 @@
         }
         if (control.kind === "gate") {
             var step = element.id.slice(0, -5);
-            setClass(byId(step), "is-disabled", value === 0);
-            setClass(byId(step + "-pitch"), "is-disabled", value === 0);
-            setClass(element, "is-disabled", value === 0);
+            setClass(byId(step), "is-disabled", value === gateOff);
+            setClass(byId(step + "-pitch"), "is-disabled", value === gateOff);
+            setClass(element, "is-disabled", value === gateOff);
         }
     }
 
     function update(control, value) {
         var range = control.range;
         var clamped = Math.max(range[0], Math.min(range[1], value));
+        if (control.kind === "pitch") {
+            var center = selectedOctave(control) * 12 + 9;
+            clamped = Math.max(-center, Math.min(highestPitch - center, clamped));
+        }
         control.value = Number((range[0] + Math.round((clamped - range[0]) / range[2]) * range[2]).toFixed(3));
         paint(control);
     }
@@ -127,15 +167,26 @@
         var element = event.currentTarget;
         var control = controls[element.id];
         var seq = sequenceId(control);
-        update(control, Number(element.value));
-        for (var index = 1; index <= 8; index += 1) {
-            var step = seq + "-step-" + index;
-            if (control.kind === "steps") {
-                setClass(byId(step), "is-outside", index > control.value);
-            } else if (control.kind === "octave") {
-                paint(controls[step + "-pitch"]);
+        var value = Number(element.value);
+        if (control.kind === "octave") {
+            var pitches = [];
+            for (var index = 1; index <= 8; index += 1) {
+                var step = controls[seq + "-step-" + index + "-pitch"];
+                var pitch = pitchIndex(step, value);
+                if (pitch < 0 || pitch > highestPitch) {
+                    element.value = control.value;
+                    return;
+                }
+                pitches.push(step);
             }
+            update(control, value);
+            for (index = 0; index < pitches.length; index += 1) {
+                paint(pitches[index]);
+                sendPitch(pitches[index]);
+            }
+            return;
         }
+        update(control, value);
         send(element.id, control.value);
     }
 
@@ -202,7 +253,7 @@
             if (drag.volumeTimer !== null) { clearTimeout(drag.volumeTimer); }
             sendDragVolume();
         } else if (!cancelled && control.value !== drag.value) {
-            send(control.element.id, control.value);
+            commitControl(control, drag.value);
         }
         drag = null;
     }
@@ -221,7 +272,7 @@
         event.preventDefault();
         var previous = control.value;
         update(control, previous + amount * control.range[2]);
-        if (control.value !== previous) { send(control.element.id, control.value); }
+        if (control.value !== previous) { commitControl(control, previous); }
     }
 
     function initControl(element) {

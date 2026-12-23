@@ -62,6 +62,9 @@ pub(super) fn quad_rt_message(message: ControlMessage) -> Result<RtMessage, Stat
     if let Some(voice) = id.strip_prefix("voice-") {
         return voice_message(voice, value);
     }
+    if let Some(step) = id.strip_prefix("seq-") {
+        return sequencer_message(step, value);
+    }
     if let Some(channel) = id.strip_prefix("mixer-channel-") {
         let channel = voice_index::<4>(channel)?;
         return Ok(RtMessage::new("mixer", ChannelGain(channel, value.number(0.0..=1.0)?)));
@@ -118,6 +121,29 @@ fn voice_index<const N: usize>(index: &str) -> Result<usize, StatusCode> {
         [digit @ b'1'..=b'9'] if usize::from(digit - b'0') <= N => Ok(usize::from(digit - b'0')),
         _ => Err(StatusCode::NOT_FOUND),
     }
+}
+
+fn sequencer_message(id: &str, value: ControlValue) -> Result<RtMessage, StatusCode> {
+    let (track, control) = id.split_once('-').ok_or(StatusCode::NOT_FOUND)?;
+    let track = voice_index::<4>(track)?;
+    let target = format!("seq-{track}");
+    if control == "bpm" {
+        return Ok(RtMessage::new(target, Parameter::Bpm(value.number(20.0..=300.0)?)));
+    }
+
+    let step = control.strip_prefix("step-").ok_or(StatusCode::NOT_FOUND)?;
+    let (index, control) = step.split_once('-').ok_or(StatusCode::NOT_FOUND)?;
+    let index = voice_index::<8>(index)? - 1;
+    let parameter = match control {
+        "pitch" => Parameter::StepFrequency(index, value.number(0.0..=8000.0)?),
+        "gate" => Parameter::StepGate(index, value.number(0.0..=1.0)?),
+        "enable" => match value {
+            ControlValue::Boolean(enabled) => Parameter::StepEnabled(index, enabled),
+            _ => return Err(StatusCode::BAD_REQUEST),
+        },
+        _ => return Err(StatusCode::NOT_FOUND),
+    };
+    Ok(RtMessage::new(target, parameter))
 }
 
 /// Serves the HTML page for the Quad synthesizer interface.
