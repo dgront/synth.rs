@@ -43,7 +43,8 @@ gate = true
 waveform = "sine"
 
 [[modules]]
-kind = "adsr_envelope"
+kind = "envelope"
+mode = "adsr"
 name = "BassEnv"
 attack_time = 0.08
 decay_time = 0.40
@@ -83,7 +84,8 @@ gate = true
 waveform = "triangle"
 
 [[modules]]
-kind = "adsr_envelope"
+kind = "envelope"
+mode = "adsr"
 name = "WarmEnv"
 attack_time = 0.35
 decay_time = 0.70
@@ -123,7 +125,8 @@ gate = true
 waveform = "sawtooth"
 
 [[modules]]
-kind = "adsr_envelope"
+kind = "envelope"
+mode = "adsr"
 name = "StringsEnv"
 attack_time = 0.65
 decay_time = 0.90
@@ -163,7 +166,8 @@ gate = true
 waveform = "triangle"
 
 [[modules]]
-kind = "adsr_envelope"
+kind = "envelope"
+mode = "adsr"
 name = "AirEnv"
 attack_time = 0.95
 decay_time = 1.20

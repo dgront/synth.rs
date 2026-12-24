@@ -126,27 +126,32 @@ fn extended_adsr_updates_its_decay_level_and_timed_sustain() {
 }
 
 #[test]
-fn toml_accepts_classical_and_extended_envelope_kinds() {
-    let parse_config = |kind: &str, fields: &str| {
-        ModuleConfig::from_toml(&format!("kind = \"{kind}\"\nname = \"Env\"\nattack_time = 0.01\n{fields}"))
+fn toml_accepts_each_envelope_mode_regardless_of_case() {
+    let parse_config = |mode: &str, fields: &str| {
+        ModuleConfig::from_toml(&format!(
+            "kind = \"envelope\"\nmode = \"{mode}\"\nname = \"Env\"\nattack_time = 0.01\n{fields}",
+        ))
     };
     let adsr_fields = "decay_time = 0.1\nsustain_level = 0.5\nrelease_time = 0.2";
-    let ad = parse_config("ad_envelope", "decay_time = 0.1").unwrap();
-    let ar = parse_config("ar_envelope", "release_time = 0.2").unwrap();
-    let adsr = parse_config("adsr_envelope", adsr_fields).unwrap();
-    assert!(matches!(ad, ModuleConfig::ADEnvelope { .. }));
-    assert!(matches!(ar, ModuleConfig::AREnvelope { .. }));
-    assert!(matches!(adsr, ModuleConfig::ADSREnvelope { .. }));
     let extended_fields = format!("{adsr_fields}\ndecay_level = 0.8\nsustain_time = 1.0");
-    let extended = parse_config("extended_adsr_envelope", &extended_fields).unwrap();
-    assert!(matches!(extended, ModuleConfig::ExtendedADSREnvelope { .. }));
     let (sender, _receiver) = sync_channel(1);
-    for config in [ad, ar, adsr, extended] {
-        assert_eq!(config.build(sender.clone()).unwrap().name(), "Env");
+    for (mode, expected, fields) in [
+        ("ad", EnvelopeMode::AD, "decay_time = 0.1"),
+        ("ar", EnvelopeMode::AR, "release_time = 0.2"),
+        ("adsr", EnvelopeMode::ADSR, adsr_fields),
+        ("extended_adsr", EnvelopeMode::ExtendedADSR, &extended_fields),
+    ] {
+        for spelling in [mode.to_owned(), mode.to_ascii_uppercase()] {
+            let config = parse_config(&spelling, fields).unwrap();
+            assert!(matches!(config, ModuleConfig::Envelope { mode, .. } if mode == expected));
+            assert_eq!(config.build(sender.clone()).unwrap().name(), "Env");
+        }
     }
-    assert!(parse_config("extended_adsr_envelope", adsr_fields).is_err());
+    assert!(parse_config("unknown", adsr_fields).is_err());
+    assert!(parse_config("ar", "").is_err());
+    assert!(parse_config("extended_adsr", adsr_fields).is_err());
     for field in ["decay_level = 0.8", "sustain_time = 1.0"] {
-        let error = parse_config("adsr_envelope", &format!("{adsr_fields}\n{field}")).unwrap_err();
-        assert!(error.to_string().contains("require kind = \"extended_adsr_envelope\""));
+        let error = parse_config("adsr", &format!("{adsr_fields}\n{field}")).unwrap_err();
+        assert!(error.to_string().contains("require mode = \"extended_adsr\""));
     }
 }

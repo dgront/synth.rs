@@ -22,10 +22,10 @@ Each module writes one block of audio or modulation samples. A patch connects bl
 - **Oscillators.** `Frequency` sets pitch in Hz. Each unit of the `Frequency` input shifts pitch by one octave. In TOML, both oscillator types accept either `frequency = 440.0` or `note = "A4"` and default to 440 Hz. The `oscillator` semitone offset, `frequency_ratio`, defaults to `0.0`. A `unison_oscillator` applies the configured `waveform` to every voice and defaults to sine.
 - **Modulation sources.** 
   - The LFO outputs zero with its gate closed and its waveform scaled by `Depth` with its gate open. `new` uses sine, and `from_attrs` accepts an explicit waveform. 
-  - Use `ad_envelope` for one-shot attack and decay, `ar_envelope` for attack and release, or `adsr_envelope` for a held sustain. Classical ADSR takes `attack_time`, `decay_time`, `sustain_level`, and `release_time`.
-  - Use `extended_adsr_envelope` for a timed sustain ramp. It takes the four ADSR settings plus `decay_level` and `sustain_time`. For an older patch using those two fields with `adsr_envelope`, change its kind to preserve the timed ramp or remove both fields to use classical ADSR.
+  - Set `kind = "envelope"` and choose a case-insensitive `mode`. All modes require `attack_time`. Use `mode = "ad"` with `decay_time` for a one-shot decay, or `mode = "ar"` with `release_time` to hold at full level until gate-off.
+  - Use `mode = "adsr"` with `decay_time`, `sustain_level`, and `release_time` for a held sustain. Use `mode = "extended_adsr"` and add `decay_level` and `sustain_time` for a timed sustain ramp.
   - Envelope message durations are in seconds and levels are clamped to `0–1`. Changes to an active ramp take effect from its current level. Text messages accept duration names such as `attack` or `attack_time`.
-  - `envelope_mode` accepts `ad`, `ar`, and `adsr`. Changing modes starts the attack from the current level if the gate is open. In AD mode, `Release` sets the decay duration.
+  - The `envelope_mode` message accepts the same names as TOML. Changing modes starts the attack from the current level if the gate is open. In AD mode, `Release` sets the decay duration.
 - **Filters.** `Frequency` sets the base cutoff in Hz. With a modulation input connected, both filters multiply the cutoff by `2^(Depth × input)` per sample. The biquad also accepts `Resonance` as its Q value.
 - **Chorus and gain.** Chorus uses an internal sine to modulate delay time when no external modulation is connected. Its `Frequency` message sets the internal sine rate in Hz. `Mix` ranges from `0` for dry to `1` for delayed. The VCA multiplies its audio input by the base `Gain` and, when connected, by the `Gain` input sample.
 

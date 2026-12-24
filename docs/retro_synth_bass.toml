@@ -26,7 +26,8 @@ waveform = "triangle"
 gate = true
 
 [[modules]]
-kind = "adsr_envelope"
+kind = "envelope"
+mode = "adsr"
 name = "Env1"
 attack_time = 0.002
 decay_time = 0.09

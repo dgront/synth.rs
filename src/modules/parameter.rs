@@ -108,12 +108,7 @@ impl Parameter {
             "sustain_time" => Self::SustainTime(number()?),
             "sustain_level" => Self::SustainLevel(number()?),
             "release" | "release_time" => Self::Release(number()?),
-            "envelope_mode" => Self::EnvelopeMode(match value {
-                "ad" => EnvelopeMode::AD,
-                "ar" => EnvelopeMode::AR,
-                "adsr" => EnvelopeMode::ADSR,
-                _ => return Err(invalid_value("ad, ar, or adsr")),
-            }),
+            "envelope_mode" => Self::EnvelopeMode(value.parse().map_err(invalid_value)?),
             "depth" => Self::Depth(number()?),
             "gain" => Self::Gain(number()?),
             "resonance" => Self::Resonance(number()?),

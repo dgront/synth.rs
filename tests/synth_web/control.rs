@@ -4,10 +4,10 @@ use std::sync::mpsc::sync_channel;
 use axum::extract::State;
 use axum::http::StatusCode;
 use axum::Json;
-use synth::modules::{Input, Module, Parameter, VCA};
+use synth::modules::{modules_from_toml_table, EnvelopeMode, Input, Module, ModuleConfig, Parameter, VCA};
 use synth::Sequencer;
 
-use crate::quad::{quad_control, quad_rt_message, ControlMessage, ControlValue};
+use crate::quad::{quad_control, quad_index_html, quad_rt_message, ControlMessage, ControlValue};
 
 fn number(id: &str, value: f64) -> ControlMessage {
     ControlMessage { id: id.into(), value: ControlValue::Number(value) }
@@ -97,7 +97,9 @@ fn maps_voice_controls_for_all_four_voices() {
         ("filter-resonance", "1.2", "filter", "Resonance(1.2)"),
         ("filter-env", "0", "filter", "Depth(0.0)"),
         ("envelope-attack", "0.02", "envelope", "Attack(0.02)"),
-        ("envelope-mode", r#""ar""#, "envelope", "EnvelopeMode(Ar)"),
+        ("envelope-mode", r#""ad""#, "envelope", "EnvelopeMode(AD)"),
+        ("envelope-mode", r#""ar""#, "envelope", "EnvelopeMode(AR)"),
+        ("envelope-mode", r#""AR""#, "envelope", "EnvelopeMode(AR)"),
         ("envelope-decay-release", "0.24", "envelope", "Release(0.24)"),
     ];
     for voice in 1..=4 {
@@ -108,6 +110,26 @@ fn maps_voice_controls_for_all_four_voices() {
             assert_eq!(message.receiver_module, format!("voice-{voice}-{target}"));
             assert_eq!(format!("{:?}", message.value), parameter);
         }
+    }
+}
+
+#[tokio::test]
+async fn quad_starts_with_the_envelope_modes_selected_in_the_gui() {
+    let patch = include_str!("../../instruments/quad/glass_geometry.toml").parse().unwrap();
+    let configs = modules_from_toml_table(&patch).unwrap();
+    let axum::response::Html(page) = quad_index_html().await.unwrap();
+    let voices = [
+        (1, EnvelopeMode::AD, "ad"),
+        (2, EnvelopeMode::AR, "ar"),
+        (3, EnvelopeMode::AD, "ad"),
+        (4, EnvelopeMode::AR, "ar"),
+    ];
+    for (index, mode, choice) in voices {
+        let name = format!("voice-{index}-envelope");
+        let config = configs.iter().find(|config| config.name() == name).unwrap();
+        assert!(matches!(config, ModuleConfig::Envelope { mode: configured, .. } if *configured == mode));
+        let id = format!("id=\"{name}-{choice}\"");
+        assert!(page.lines().any(|line| line.contains(&id) && line.contains(" checked")));
     }
 }
 
@@ -143,6 +165,7 @@ fn validates_control_types_and_ranges() {
         ("voice-1-filter-cutoff", "0"),
         ("voice-1-filter-resonance", "-1"),
         ("voice-1-envelope-attack", "-0.1"),
+        ("voice-1-envelope-mode", r#""invalid""#),
         ("mixer-channel-1", "1.1"),
         ("chorus-depth", r#""0.4""#),
     ] {

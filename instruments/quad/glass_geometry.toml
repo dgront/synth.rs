@@ -95,7 +95,8 @@ detune_fraction = 0.00
 gate = true
 
 [[modules]]
-kind = "ad_envelope"
+kind = "envelope"
+mode = "ad"
 name = "voice-1-envelope"
 attack_time = 0.02
 decay_time = 0.24
@@ -132,7 +133,8 @@ detune_fraction = 0.08
 gate = true
 
 [[modules]]
-kind = "ar_envelope"
+kind = "envelope"
+mode = "ar"
 name = "voice-2-envelope"
 attack_time = 0.35
 release_time = 0.5
@@ -169,7 +171,8 @@ detune_fraction = 0.00
 gate = false
 
 [[modules]]
-kind = "ad_envelope"
+kind = "envelope"
+mode = "ad"
 name = "voice-3-envelope"
 attack_time = 0.005
 decay_time = 0.12
@@ -206,7 +209,8 @@ detune_fraction = 0.12
 gate = false
 
 [[modules]]
-kind = "ar_envelope"
+kind = "envelope"
+mode = "ar"
 name = "voice-4-envelope"
 attack_time = 0.2
 release_time = 0.3

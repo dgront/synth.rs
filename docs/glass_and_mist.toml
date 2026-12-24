@@ -55,7 +55,8 @@ waveform = "triangle"
 gate = true
 
 [[modules]]
-kind = "ad_envelope"
+kind = "envelope"
+mode = "ad"
 name = "GlassEnv"
 attack_time = 0.008
 decay_time = 0.28
@@ -93,7 +94,8 @@ waveform = "sawtooth"
 gate = true
 
 [[modules]]
-kind = "ar_envelope"
+kind = "envelope"
+mode = "ar"
 name = "MistEnv"
 attack_time = 0.8
 release_time = 1.2

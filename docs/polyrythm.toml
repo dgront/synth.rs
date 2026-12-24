@@ -43,7 +43,8 @@ gate = true
 waveform = "triangle"
 
 [[modules]]
-kind = "adsr_envelope"
+kind = "envelope"
+mode = "adsr"
 name = "LowEnv"
 attack_time = 0.005
 decay_time = 0.045
@@ -64,7 +65,8 @@ gate = true
 waveform = "sine"
 
 [[modules]]
-kind = "adsr_envelope"
+kind = "envelope"
+mode = "adsr"
 name = "HighEnv"
 attack_time = 0.004
 decay_time = 0.025

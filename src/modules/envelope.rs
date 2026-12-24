@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::str::FromStr;
 
 use crate::modules::{Input, Module, Parameter};
 use crate::settings::DT;
@@ -20,6 +21,21 @@ pub enum EnvelopeMode {
     AR,
     ADSR,
     ExtendedADSR,
+}
+
+impl FromStr for EnvelopeMode {
+    type Err = &'static str;
+
+    /// Parses an envelope mode name without regard to case.
+    fn from_str(name: &str) -> Result<Self, Self::Err> {
+        match name.to_ascii_lowercase().as_str() {
+            "ad" => Ok(Self::AD),
+            "ar" => Ok(Self::AR),
+            "adsr" => Ok(Self::ADSR),
+            "extended_adsr" => Ok(Self::ExtendedADSR),
+            _ => Err("ad, ar, adsr, or extended_adsr"),
+        }
+    }
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]

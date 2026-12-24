@@ -2,7 +2,10 @@ use std::{collections::HashMap, fs, io, path::Path};
 use std::sync::mpsc::SyncSender;
 use toml::{Table, Value};
 
-use super::{BiquadFilter, Chorus, Envelope, Freeverb, Input, LFO, LowPassFilter, Mixer, Module, Oscillator, RtMessage, UnisonOscillator, VCA};
+use super::{
+    BiquadFilter, Chorus, Envelope, EnvelopeMode, Freeverb, Input, LFO, LowPassFilter, Mixer, Module,
+    Oscillator, RtMessage, UnisonOscillator, VCA,
+};
 use crate::io_utils::{invalid_data, number, read_note, text};
 use crate::sound::SoundWave;
 use crate::{Sequencer, Step};
@@ -37,29 +40,13 @@ pub enum ModuleConfig {
         gate: bool,
         waveform: SoundWave,
     },
-    ExtendedADSREnvelope {
+    Envelope {
         name: String,
+        mode: EnvelopeMode,
         attack_time: f64,
         decay_time: f64,
         decay_level: f64,
         sustain_time: f64,
-        sustain_level: f64,
-        release_time: f64,
-    },
-    ADEnvelope {
-        name: String,
-        attack_time: f64,
-        decay_time: f64,
-    },
-    AREnvelope {
-        name: String,
-        attack_time: f64,
-        release_time: f64,
-    },
-    ADSREnvelope {
-        name: String,
-        attack_time: f64,
-        decay_time: f64,
         sustain_level: f64,
         release_time: f64,
     },
@@ -111,10 +98,7 @@ impl ModuleConfig {
             Self::UnisonOscillator { name, .. }
             | Self::Oscillator { name, .. }
             | Self::LFO { name, .. }
-            | Self::ExtendedADSREnvelope { name, .. }
-            | Self::ADEnvelope { name, .. }
-            | Self::AREnvelope { name, .. }
-            | Self::ADSREnvelope { name, .. }
+            | Self::Envelope { name, .. }
             | Self::Chorus { name, .. }
             | Self::Freeverb { name, .. }
             | Self::Mixer { name, .. }
@@ -147,32 +131,16 @@ impl ModuleConfig {
             Self::LFO { name, frequency, depth, gate, waveform } => {
                 Box::new(LFO::from_attrs(name, frequency, depth, gate, waveform))
             }
-            Self::ExtendedADSREnvelope {
-                name,
-                attack_time,
-                decay_time,
-                decay_level,
-                sustain_time,
-                sustain_level,
-                release_time,
-            } => Box::new(Envelope::extended_adsr(
-                name,
-                attack_time,
-                decay_time,
-                decay_level,
-                sustain_time,
-                sustain_level,
-                release_time,
-            )),
-            Self::ADEnvelope { name, attack_time, decay_time } => {
-                Box::new(Envelope::ad(name, attack_time, decay_time))
-            }
-            Self::AREnvelope { name, attack_time, release_time } => {
-                Box::new(Envelope::ar(name, attack_time, release_time))
-            }
-            Self::ADSREnvelope { name, attack_time, decay_time, sustain_level, release_time } => {
-                Box::new(Envelope::adsr(name, attack_time, decay_time, sustain_level, release_time))
-            }
+            Self::Envelope {
+                name, mode, attack_time, decay_time, decay_level, sustain_time, sustain_level, release_time,
+            } => Box::new(match mode {
+                EnvelopeMode::AD => Envelope::ad(name, attack_time, decay_time),
+                EnvelopeMode::AR => Envelope::ar(name, attack_time, release_time),
+                EnvelopeMode::ADSR => Envelope::adsr(name, attack_time, decay_time, sustain_level, release_time),
+                EnvelopeMode::ExtendedADSR => Envelope::extended_adsr(
+                    name, attack_time, decay_time, decay_level, sustain_time, sustain_level, release_time,
+                ),
+            }),
             Self::Chorus { name, frequency, depth, mix } => {
                 let mut chorus = Chorus::new(name);
                 chorus.set_frequency(frequency);
@@ -248,35 +216,7 @@ impl ModuleConfig {
                 gate: gate(table)?,
                 waveform: waveform(table)?,
             },
-            "extended_adsr_envelope" => Self::ExtendedADSREnvelope {
-                name,
-                attack_time: number(table, "attack_time")?,
-                decay_time: number(table, "decay_time")?,
-                decay_level: number(table, "decay_level")?,
-                sustain_time: number(table, "sustain_time")?,
-                sustain_level: number(table, "sustain_level")?,
-                release_time: number(table, "release_time")?,
-            },
-            "ad_envelope" => Self::ADEnvelope {
-                name,
-                attack_time: number(table, "attack_time")?,
-                decay_time: number(table, "decay_time")?,
-            },
-            "ar_envelope" => Self::AREnvelope {
-                name,
-                attack_time: number(table, "attack_time")?,
-                release_time: number(table, "release_time")?,
-            },
-            "adsr_envelope" if table.contains_key("decay_level") || table.contains_key("sustain_time") => {
-                return Err(invalid_data("decay_level and sustain_time require kind = \"extended_adsr_envelope\""));
-            }
-            "adsr_envelope" => Self::ADSREnvelope {
-                name,
-                attack_time: number(table, "attack_time")?,
-                decay_time: number(table, "decay_time")?,
-                sustain_level: number(table, "sustain_level")?,
-                release_time: number(table, "release_time")?,
-            },
+            "envelope" => envelope_config(table, name)?,
             "chorus" => Self::Chorus {
                 name,
                 frequency: number(table, "frequency")?,
@@ -364,6 +304,26 @@ pub fn modules_from_toml_table(patch: &Table) -> io::Result<Vec<ModuleConfig>> {
 }
 
 // --- helper functions for reading module parameters from TOML tables ---
+
+fn envelope_config(table: &Table, name: String) -> io::Result<ModuleConfig> {
+    let mode = text(table, "mode")?.parse().map_err(|expected| invalid_data(format!("mode must be {expected}")))?;
+    let extended = mode == EnvelopeMode::ExtendedADSR;
+    if !extended && (table.contains_key("decay_level") || table.contains_key("sustain_time")) {
+        return Err(invalid_data("decay_level and sustain_time require mode = \"extended_adsr\""));
+    }
+
+    let read = |key, used| if used { number(table, key) } else { Ok(0.0) };
+    Ok(ModuleConfig::Envelope {
+        name,
+        mode,
+        attack_time: number(table, "attack_time")?,
+        decay_time: read("decay_time", mode != EnvelopeMode::AR)?,
+        decay_level: read("decay_level", extended)?,
+        sustain_time: read("sustain_time", extended)?,
+        sustain_level: read("sustain_level", matches!(mode, EnvelopeMode::ADSR | EnvelopeMode::ExtendedADSR))?,
+        release_time: read("release_time", mode != EnvelopeMode::AD)?,
+    })
+}
 
 fn positive_usize(table: &Table, key: &str) -> io::Result<usize> {
     let value = table.get(key).and_then(Value::as_integer).filter(|&value| value > 0);
