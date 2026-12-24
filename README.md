@@ -49,3 +49,5 @@ Drag knobs and faders vertically, the instrument's controls updates during the d
 
 Each sequencer pitch knob moves up to twelve semitones in either direction from A in the selected octave. Changing the octave transposes all eight slots. A gate of `0%` plays a rest. Turn one detent lower to `OFF` to skip the slot, then turn right to add it back as a rest. STEPS shows the number of enabled slots.
 
+Select **AR** to sustain a note across a 100% gate. **AD** plays one attack and decay per gate opening, so a held gate lets the note decay to silence.
+

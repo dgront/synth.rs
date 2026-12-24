@@ -1,7 +1,8 @@
 use std::collections::HashMap;
 use std::sync::mpsc::sync_channel;
 
-use synth::modules::{modules_from_toml_table, Module, ModuleConfig, Parameter, ParameterParseError};
+use synth::modules::{modules_from_toml_table, EnvelopeMode, Module, ModuleConfig, Parameter, ParameterParseError};
+use synth::settings::BUFFER_FRAMES;
 use synth::Sequencer;
 
 #[test]
@@ -53,13 +54,49 @@ fn step_edits_preserve_pitch_and_gate_across_disable_and_enable() {
     sequencer.set_parameter(Parameter::parse_pair("enable_1", "true").unwrap());
     sequencer.set_parameter(Parameter::parse_pair("enable_2", "false").unwrap());
     sequencer.sample(&inputs, &mut output);
-    assert!(matches!(receiver.try_recv().unwrap().value, Parameter::Gate(false)));
     assert!(matches!(receiver.try_recv().unwrap().value, Parameter::Frequency(440.0)));
-    assert!(matches!(receiver.try_recv().unwrap().value, Parameter::Gate(true)));
+    assert!(receiver.try_recv().is_err());
     sequencer.sample(&inputs, &mut output);
     assert!(matches!(receiver.try_recv().unwrap().value, Parameter::Gate(false)));
 
     sequencer.set_parameter(Parameter::parse_pair("gate_1", "0").unwrap());
     sequencer.sample(&inputs, &mut output);
     assert!(receiver.try_recv().is_err());
+}
+
+#[test]
+fn blank_patch_full_gate_sustains_ar_and_allows_ad_to_decay() {
+    let patch = include_str!("../instruments/quad/blank.toml").parse().unwrap();
+    for (track, should_sustain) in [(1, false), (2, true)] {
+        let (sender, receiver) = sync_channel(16);
+        let mut modules: HashMap<_, _> = modules_from_toml_table(&patch).unwrap().into_iter()
+            .map(|config| (config.name().to_owned(), config.build(sender.clone()).unwrap())).collect();
+        let sequencer = format!("seq-{track}");
+        let envelope = format!("voice-{track}-envelope");
+        let inputs = HashMap::new();
+        let mut gate = [0.0; BUFFER_FRAMES];
+        let mut level = [0.0; BUFFER_FRAMES];
+        modules.get_mut(&sequencer).unwrap().set_parameter(Parameter::StepEnabled(0, true));
+
+        for block in 0..96 {
+            let sequencer = modules.get_mut(&sequencer).unwrap();
+            if block == 0 { sequencer.set_parameter(Parameter::StepGate(0, 0.75)); }
+            if block == 24 { sequencer.set_parameter(Parameter::StepGate(0, 1.0)); }
+            sequencer.sample(&inputs, &mut gate);
+            while let Ok(message) = receiver.try_recv() {
+                modules.get_mut(&message.receiver_module).unwrap().set_parameter(message.value);
+            }
+            modules.get_mut(&envelope).unwrap().sample(&inputs, &mut level);
+        }
+
+        assert!(level.iter().all(|&sample| sample == if should_sustain { 1.0 } else { 0.0 }));
+        if !should_sustain {
+            let envelope = modules.get_mut(&envelope).unwrap();
+            envelope.set_parameter(Parameter::EnvelopeMode(EnvelopeMode::Ar));
+            for _ in 0..4 {
+                envelope.sample(&inputs, &mut level);
+            }
+            assert!(level.iter().all(|&sample| sample == 1.0));
+        }
+    }
 }

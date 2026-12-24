@@ -290,51 +290,92 @@ impl ExtendedADSREnvelope {
     }
 }
 
-/// Plays one attack and decay in response to a gate-on.
-pub struct ADEnvelope(ExtendedADSREnvelope);
-
-impl ADEnvelope {
-    pub fn new(name: impl Into<String>, attack_time: f64, decay_time: f64) -> Self {
-        Self(ExtendedADSREnvelope::classic(name, attack_time, decay_time, 0.0, 0.0, 0.0))
-    }
+/// Selects whether a gate starts a one-shot decay or holds until release.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum EnvelopeMode {
+    Ad,
+    Ar,
 }
 
-impl Module for ADEnvelope {
-    fn name(&self) -> &str { self.0.name() }
+struct AdArEnvelope {
+    envelope: ExtendedADSREnvelope,
+    mode: EnvelopeMode,
+}
+
+impl AdArEnvelope {
+    fn new(name: impl Into<String>, attack: f64, tail: f64, mode: EnvelopeMode) -> Self {
+        let envelope = match mode {
+            EnvelopeMode::Ad => ExtendedADSREnvelope::classic(name, attack, tail, 0.0, 0.0, 0.0),
+            EnvelopeMode::Ar => ExtendedADSREnvelope::classic(name, attack, 0.0, 1.0, f64::INFINITY, tail),
+        };
+        Self { envelope, mode }
+    }
 
     fn set_parameter(&mut self, value: Parameter) {
         match value {
-            Parameter::Gate(true) | Parameter::Attack(_) | Parameter::Decay(_) => self.0.set_parameter(value),
-            Parameter::Release(duration) => self.0.set_parameter(Parameter::Decay(duration)),
+            Parameter::Gate(open) => {
+                self.envelope.gate = open;
+                if open || self.mode == EnvelopeMode::Ar {
+                    self.envelope.set_parameter(value);
+                }
+            }
+            Parameter::Attack(_) => self.envelope.set_parameter(value),
+            Parameter::Decay(_) if self.mode == EnvelopeMode::Ad => self.envelope.set_parameter(value),
+            Parameter::Release(duration) if self.mode == EnvelopeMode::Ad => {
+                self.envelope.set_parameter(Parameter::Decay(duration));
+            }
+            Parameter::Release(_) => self.envelope.set_parameter(value),
+            Parameter::EnvelopeMode(mode) if mode != self.mode => self.set_mode(mode),
             _ => {}
         }
     }
 
-    fn sample(&mut self, inputs: &HashMap<Input, &[f32]>, output: &mut [f32]) {
-        self.0.sample(inputs, output);
+    fn set_mode(&mut self, mode: EnvelopeMode) {
+        let attack = self.envelope.stages[0].duration();
+        let tail_stage = if self.mode == EnvelopeMode::Ad { 1 } else { 3 };
+        let tail = self.envelope.stages[tail_stage].duration();
+        let gate_open = self.envelope.gate;
+        let name = std::mem::take(&mut self.envelope.name);
+        *self = Self::new(name, attack, tail, mode);
+        if gate_open { self.envelope.start(); }
     }
 }
 
-/// Attacks to full level and holds until gate-off starts the release.
-pub struct AREnvelope(ExtendedADSREnvelope);
+/// Starts in one-shot attack and decay mode.
+pub struct ADEnvelope(AdArEnvelope);
+
+impl ADEnvelope {
+    pub fn new(name: impl Into<String>, attack_time: f64, decay_time: f64) -> Self {
+        Self(AdArEnvelope::new(name, attack_time, decay_time, EnvelopeMode::Ad))
+    }
+}
+
+impl Module for ADEnvelope {
+    fn name(&self) -> &str { self.0.envelope.name() }
+
+    fn set_parameter(&mut self, value: Parameter) { self.0.set_parameter(value); }
+
+    fn sample(&mut self, inputs: &HashMap<Input, &[f32]>, output: &mut [f32]) {
+        self.0.envelope.sample(inputs, output);
+    }
+}
+
+/// Starts in attack and release mode with a full level hold.
+pub struct AREnvelope(AdArEnvelope);
 
 impl AREnvelope {
     pub fn new(name: impl Into<String>, attack_time: f64, release_time: f64) -> Self {
-        Self(ExtendedADSREnvelope::classic(name, attack_time, 0.0, 1.0, f64::INFINITY, release_time))
+        Self(AdArEnvelope::new(name, attack_time, release_time, EnvelopeMode::Ar))
     }
 }
 
 impl Module for AREnvelope {
-    fn name(&self) -> &str { self.0.name() }
+    fn name(&self) -> &str { self.0.envelope.name() }
 
-    fn set_parameter(&mut self, value: Parameter) {
-        if matches!(value, Parameter::Gate(_) | Parameter::Attack(_) | Parameter::Release(_)) {
-            self.0.set_parameter(value);
-        }
-    }
+    fn set_parameter(&mut self, value: Parameter) { self.0.set_parameter(value); }
 
     fn sample(&mut self, inputs: &HashMap<Input, &[f32]>, output: &mut [f32]) {
-        self.0.sample(inputs, output);
+        self.0.envelope.sample(inputs, output);
     }
 }
 

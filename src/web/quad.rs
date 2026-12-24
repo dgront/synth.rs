@@ -105,6 +105,11 @@ pub(super) fn voice_message(id: &str, value: ControlValue) -> Result<RtMessage, 
         "filter-resonance" => ("filter", Resonance(value.number(0.1..=10.0)?)),
         "filter-env" => ("filter", Depth(value.number(0.0..=4.0)?)),
         "envelope-attack" => ("envelope", Attack(value.number(0.0..=2.0)?)),
+        "envelope-mode" => match value {
+            ControlValue::Text(mode) => ("envelope", Parameter::parse_pair("envelope_mode", &mode)
+                .map_err(|_| StatusCode::BAD_REQUEST)?),
+            _ => return Err(StatusCode::BAD_REQUEST),
+        },
         // AD envelopes already treat Release as their one-shot decay time.
         "envelope-decay-release" => ("envelope", Release(value.number(0.0..=2.0)?)),
         _ => return Err(StatusCode::NOT_FOUND),

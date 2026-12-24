@@ -1,6 +1,6 @@
 use std::fmt;
 
-use super::module::channel_number;
+use super::{module::channel_number, EnvelopeMode};
 use crate::sound::SoundWave;
 
 /// Represents a parameter value that can be set on a module in the synthesizer.
@@ -32,6 +32,8 @@ pub enum Parameter {
     SustainLevel(f64),
     /// Envelope release duration in seconds. For AD envelopes, this sets the decay duration.
     Release(f64),
+    /// Switches an AD or AR envelope to the selected mode.
+    EnvelopeMode(EnvelopeMode),
     Depth(f64),
     Gain(f64),
     /// Linear gain for a numbered mixer jack, starting at 1.
@@ -106,6 +108,11 @@ impl Parameter {
             "sustain_time" => Self::SustainTime(number()?),
             "sustain_level" => Self::SustainLevel(number()?),
             "release" | "release_time" => Self::Release(number()?),
+            "envelope_mode" => Self::EnvelopeMode(match value {
+                "ad" => EnvelopeMode::Ad,
+                "ar" => EnvelopeMode::Ar,
+                _ => return Err(invalid_value("ad or ar")),
+            }),
             "depth" => Self::Depth(number()?),
             "gain" => Self::Gain(number()?),
             "resonance" => Self::Resonance(number()?),

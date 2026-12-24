@@ -10,8 +10,8 @@ Each module writes one block of audio or modulation samples. A patch connects bl
 | [`UnisonOscillator`](../src/modules/unison_oscillator.rs) | Audio from a bank of oscillators with shared pitch, gate, and waveform controls | Optional `Frequency` for pitch modulation | `Frequency`, `Gate`, `Waveform`, `Voices`, `Detune` |
 | [`LFO`](../src/modules/lfo.rs) | Low-frequency waveform for modulation | None | `Frequency`, `Depth`, `Gate`                        |
 | [`ExtendedADSREnvelope`](../src/modules/envelope.rs) | ADSR envelope with a timed sustain ramp | None | `Gate`, `Attack`, `Decay`, `DecayLevel`, `SustainTime`, `SustainLevel`, `Release` |
-| [`ADEnvelope`](../src/modules/envelope.rs) | One-shot attack and decay to zero | None | `Gate(true)`, `Attack`, `Decay`, `Release` (alias for `Decay`) |
-| [`AREnvelope`](../src/modules/envelope.rs) | Attack, hold at full level, and release | None | `Gate`, `Attack`, `Release` |
+| [`ADEnvelope`](../src/modules/envelope.rs) | One-shot attack and decay to zero | None | `Gate(true)`, `Attack`, `Decay`, `Release` (alias for `Decay`), `EnvelopeMode` |
+| [`AREnvelope`](../src/modules/envelope.rs) | Attack, hold at full level, and release | None | `Gate`, `Attack`, `Release`, `EnvelopeMode` |
 | [`ADSREnvelope`](../src/modules/envelope.rs) | Attack, decay to a held level, and release | None | `Gate`, `Attack`, `Decay`, `SustainLevel`, `Release` |
 | [`LowPassFilter`](../src/modules/filters.rs#L38) | First-order low-pass filtered audio | Required `AudioIn`, optional `Frequency` for cutoff modulation | `Frequency`, `Depth`                                |
 | [`BiquadFilter`](../src/modules/filters.rs#L108) | Second-order low-pass filtered audio with adjustable resonance | Required `AudioIn`, optional `Frequency` for cutoff modulation | `Frequency`, `Depth`, `Resonance`                   |

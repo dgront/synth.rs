@@ -97,6 +97,7 @@ fn maps_voice_controls_for_all_four_voices() {
         ("filter-resonance", "1.2", "filter", "Resonance(1.2)"),
         ("filter-env", "0", "filter", "Depth(0.0)"),
         ("envelope-attack", "0.02", "envelope", "Attack(0.02)"),
+        ("envelope-mode", r#""ar""#, "envelope", "EnvelopeMode(Ar)"),
         ("envelope-decay-release", "0.24", "envelope", "Release(0.24)"),
     ];
     for voice in 1..=4 {
