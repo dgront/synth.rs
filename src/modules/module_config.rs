@@ -2,7 +2,7 @@ use std::{collections::HashMap, fs, io, path::Path};
 use std::sync::mpsc::SyncSender;
 use toml::{Table, Value};
 
-use super::{ADEnvelope, ADSREnvelope, AREnvelope, BiquadFilter, Chorus, ExtendedADSREnvelope, Freeverb, Input, LFO, LowPassFilter, Mixer, Module, Oscillator, RtMessage, UnisonOscillator, VCA};
+use super::{BiquadFilter, Chorus, Envelope, Freeverb, Input, LFO, LowPassFilter, Mixer, Module, Oscillator, RtMessage, UnisonOscillator, VCA};
 use crate::io_utils::{invalid_data, number, read_note, text};
 use crate::sound::SoundWave;
 use crate::{Sequencer, Step};
@@ -155,7 +155,7 @@ impl ModuleConfig {
                 sustain_time,
                 sustain_level,
                 release_time,
-            } => Box::new(ExtendedADSREnvelope::from_attrs(
+            } => Box::new(Envelope::extended_adsr(
                 name,
                 attack_time,
                 decay_time,
@@ -165,13 +165,13 @@ impl ModuleConfig {
                 release_time,
             )),
             Self::ADEnvelope { name, attack_time, decay_time } => {
-                Box::new(ADEnvelope::new(name, attack_time, decay_time))
+                Box::new(Envelope::ad(name, attack_time, decay_time))
             }
             Self::AREnvelope { name, attack_time, release_time } => {
-                Box::new(AREnvelope::new(name, attack_time, release_time))
+                Box::new(Envelope::ar(name, attack_time, release_time))
             }
             Self::ADSREnvelope { name, attack_time, decay_time, sustain_level, release_time } => {
-                Box::new(ADSREnvelope::new(name, attack_time, decay_time, sustain_level, release_time))
+                Box::new(Envelope::adsr(name, attack_time, decay_time, sustain_level, release_time))
             }
             Self::Chorus { name, frequency, depth, mix } => {
                 let mut chorus = Chorus::new(name);

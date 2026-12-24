@@ -32,7 +32,7 @@ pub enum Parameter {
     SustainLevel(f64),
     /// Envelope release duration in seconds. For AD envelopes, this sets the decay duration.
     Release(f64),
-    /// Switches an AD or AR envelope to the selected mode.
+    /// Switches the envelope to the selected mode.
     EnvelopeMode(EnvelopeMode),
     Depth(f64),
     Gain(f64),
@@ -109,9 +109,10 @@ impl Parameter {
             "sustain_level" => Self::SustainLevel(number()?),
             "release" | "release_time" => Self::Release(number()?),
             "envelope_mode" => Self::EnvelopeMode(match value {
-                "ad" => EnvelopeMode::Ad,
-                "ar" => EnvelopeMode::Ar,
-                _ => return Err(invalid_value("ad or ar")),
+                "ad" => EnvelopeMode::AD,
+                "ar" => EnvelopeMode::AR,
+                "adsr" => EnvelopeMode::ADSR,
+                _ => return Err(invalid_value("ad, ar, or adsr")),
             }),
             "depth" => Self::Depth(number()?),
             "gain" => Self::Gain(number()?),

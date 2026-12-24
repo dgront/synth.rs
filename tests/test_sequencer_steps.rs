@@ -65,8 +65,8 @@ fn step_edits_preserve_pitch_and_gate_across_disable_and_enable() {
 }
 
 #[test]
-fn blank_patch_full_gate_sustains_ar_and_allows_ad_to_decay() {
-    let patch = include_str!("../instruments/quad/blank.toml").parse().unwrap();
+fn quad_full_gate_sustains_ar_and_allows_ad_to_decay() {
+    let patch = include_str!("../instruments/quad/glass_geometry.toml").parse().unwrap();
     for (track, should_sustain) in [(1, false), (2, true)] {
         let (sender, receiver) = sync_channel(16);
         let mut modules: HashMap<_, _> = modules_from_toml_table(&patch).unwrap().into_iter()
@@ -76,7 +76,9 @@ fn blank_patch_full_gate_sustains_ar_and_allows_ad_to_decay() {
         let inputs = HashMap::new();
         let mut gate = [0.0; BUFFER_FRAMES];
         let mut level = [0.0; BUFFER_FRAMES];
-        modules.get_mut(&sequencer).unwrap().set_parameter(Parameter::StepEnabled(0, true));
+        for index in 1..8 {
+            modules.get_mut(&sequencer).unwrap().set_parameter(Parameter::StepEnabled(index, false));
+        }
 
         for block in 0..96 {
             let sequencer = modules.get_mut(&sequencer).unwrap();
@@ -92,7 +94,7 @@ fn blank_patch_full_gate_sustains_ar_and_allows_ad_to_decay() {
         assert!(level.iter().all(|&sample| sample == if should_sustain { 1.0 } else { 0.0 }));
         if !should_sustain {
             let envelope = modules.get_mut(&envelope).unwrap();
-            envelope.set_parameter(Parameter::EnvelopeMode(EnvelopeMode::Ar));
+            envelope.set_parameter(Parameter::EnvelopeMode(EnvelopeMode::AR));
             for _ in 0..4 {
                 envelope.sample(&inputs, &mut level);
             }
