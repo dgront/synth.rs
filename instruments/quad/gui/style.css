@@ -111,10 +111,10 @@ h1, h2, h3 { margin: 0; }
 
 /* Two by two sequencer grid. */
 .sequencer { width: 497px; height: 133px; }
-.sequencer-1, .sequencer-3 { left: 11px; }
-.sequencer-2, .sequencer-4 { left: 515px; }
-.sequencer-1, .sequencer-2 { top: 352px; }
-.sequencer-3, .sequencer-4 { top: 492px; }
+.sequencer-1, .sequencer-2 { left: 11px; }
+.sequencer-3, .sequencer-4 { left: 515px; }
+.sequencer-1, .sequencer-3 { top: 352px; }
+.sequencer-2, .sequencer-4 { top: 492px; }
 .sequencer .panel-title { top: 6px; font-size: 12px; font-weight: bold; }
 .sequencer-settings { position: absolute; top: 4px; right: 12px; white-space: nowrap; font-size: 0; }
 .parameter-display { position: relative; display: inline-block; vertical-align: top; width: 88px; height: 20px; margin-left: 4px; padding: 0; border: 1px solid #494e51; border-radius: 3px; background: #25292c; }
