@@ -17,7 +17,7 @@
         "osc-voices": [1, 8, 1],
         "osc-detune": [0, 2, 0.01],
         "lfo-rate": rate,
-        "lfo-depth": [0, 1, 0.01],
+        "lfo-depth": [0, 0.1, 0.01],
         "filter-cutoff": [20, 8000, 10],
         "filter-resonance": [0.1, 10, 0.1],
         "filter-env": [0, 4, 0.1],

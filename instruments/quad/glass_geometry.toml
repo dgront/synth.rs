@@ -159,7 +159,7 @@ name = "voice-3-lfo"
 waveform = "sine"
 gate = true
 frequency = 1.2
-depth = 0.40
+depth = 0.1
 
 [[modules]]
 kind = "unison_oscillator"
@@ -197,7 +197,7 @@ name = "voice-4-lfo"
 waveform = "sine"
 gate = true
 frequency = 0.41
-depth = 0.18
+depth = 0.1
 
 [[modules]]
 kind = "unison_oscillator"
