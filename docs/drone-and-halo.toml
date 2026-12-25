@@ -1,0 +1,256 @@
+# Solar Mini - Solar 42F inspired ambient patch
+# D minor, 48 BPM. Continuous drones + two melodic layers.
+
+# ==========================================
+# Drone voice
+# ==========================================
+
+[[modules]]
+name = "DroneLfo"
+kind = "lfo"
+frequency = 0.13
+depth = 0.008
+gate = true
+waveform = "triangle"
+
+[[modules]]
+name = "Drone"
+kind = "unison_oscillator"
+n_voices = 5
+detune = 0.22
+frequency = 73.4162
+gate = true
+waveform = "sawtooth"
+detune_fraction = 0.01
+
+[[modules]]
+name = "DroneFilter"
+kind = "biquad_filter"
+cutoff = 420.0
+resonance = 1.8
+depth = 0.0
+
+# ==========================================
+# Growl voice
+# ==========================================
+
+[[modules]]
+name = "GrowlLfo"
+kind = "lfo"
+frequency = 31.0
+depth = 0.35
+gate = true
+waveform = "triangle"
+
+
+[[modules]]
+name = "Growl"
+kind = "unison_oscillator"
+n_voices = 3
+frequency = 36.7081
+gate = true
+waveform = "square"
+detune_fraction = 0.015
+
+[[modules]]
+name = "GrowlFilter"
+kind = "biquad_filter"
+cutoff = 280.0
+resonance = 3.2
+depth = 0.0
+
+# ==========================================
+# Melody voice - a sequence in D minor
+# ==========================================
+
+[[modules]]
+name = "MelodyLfo"
+kind = "lfo"
+frequency = 5.2
+depth = 0.004
+gate = true
+waveform = "triangle"
+
+[[modules]]
+name = "Melody"
+kind = "oscillator"
+frequency = 587.3295
+gate = true
+waveform = "triangle"
+
+[[modules]]
+name = "MelodyEnv"
+kind = "envelope"
+mode = "ar"
+attack_time = 0.12
+release_time = 0.65
+
+[[modules]]
+name = "MelodyVca"
+kind = "vca"
+gain = 1.0
+
+# ========================================================================
+# Halo voice is triggered by the melody sequence, adds a shimmering layer
+# ========================================================================
+[[modules]]
+name = "Halo"
+kind = "unison_oscillator"
+n_voices = 2
+detune_fraction = 0.08
+frequency = 587.3295
+frequency_ratio = 12.0
+gate = true
+waveform = "sine"
+
+[[modules]]
+name = "HaloEnv"
+kind = "envelope"
+mode = "ar"
+attack_time = 0.45
+release_time = 1.8
+
+[[modules]]
+name = "HaloVca"
+kind = "vca"
+gain = 1.0
+
+[[modules]]
+name = "MelodySeq"
+kind = "sequencer"
+bpm = 48.0
+steps_per_beat = 1
+frequency_targets = ["Melody", "Halo"]
+gate_targets = ["MelodyEnv", "HaloEnv"]
+steps = [
+    { note = "D5", gate = 0.95, is_enabled = true },
+    { note = "A5", gate = 0.65, is_enabled = true },
+    { note = "G5", gate = 0.85, is_enabled = true },
+    { note = "F5", gate = 0.95, is_enabled = true },
+    { note = "E5", gate = 0.90, is_enabled = true },
+    { note = "D5", gate = 0.95, is_enabled = true },
+    { note = "C5", gate = 0.80, is_enabled = true },
+    { note = "D5", gate = 0.00, is_enabled = true },
+    { note = "F5", gate = 0.85, is_enabled = true },
+    { note = "A5", gate = 0.95, is_enabled = true },
+    { note = "C6", gate = 0.75, is_enabled = true },
+    { note = "Bb5", gate = 0.85, is_enabled = true },
+    { note = "A5", gate = 0.90, is_enabled = true },
+    { note = "E5", gate = 0.75, is_enabled = true },
+    { note = "D5", gate = 0.98, is_enabled = true },
+    { note = "D5", gate = 0.00, is_enabled = true },
+]
+
+[[modules]]
+name = "Mixer"
+kind = "mixer"
+gains = { audio_in_1 = 0.35, audio_in_2 = 0.25, audio_in_3 = 0.35, audio_in_4 = 0.05 }
+
+[[modules]]
+name = "Chorus"
+kind = "chorus"
+frequency = 0.19
+depth = 0.45
+mix = 0.25
+
+[[modules]]
+name = "Reverb"
+kind = "freeverb"
+room_size = 0.95
+damping = 0.35
+mix = 0.45
+
+[[modules]]
+name = "Master"
+kind = "vca"
+gain = 0.65
+
+[[connections]]
+module = "DroneLfo"
+output = 0
+inputs = {  }
+
+[[connections]]
+module = "Drone"
+output = 1
+inputs = { frequency = 0 }
+
+[[connections]]
+module = "DroneFilter"
+output = 2
+inputs = { audio_in = 1 }
+
+[[connections]]
+module = "GrowlLfo"
+output = 3
+inputs = {  }
+
+[[connections]]
+module = "Growl"
+output = 4
+inputs = { frequency = 3 }
+
+[[connections]]
+module = "GrowlFilter"
+output = 5
+inputs = { audio_in = 4 }
+
+[[connections]]
+module = "MelodyLfo"
+output = 6
+inputs = {  }
+
+[[connections]]
+module = "Melody"
+output = 7
+inputs = { frequency = 6 }
+
+[[connections]]
+module = "MelodyEnv"
+output = 8
+inputs = {  }
+
+[[connections]]
+module = "MelodyVca"
+output = 9
+inputs = { audio_in = 7, gain = 8 }
+
+[[connections]]
+module = "Halo"
+output = 10
+inputs = {  }
+
+[[connections]]
+module = "HaloEnv"
+output = 11
+inputs = {  }
+
+[[connections]]
+module = "HaloVca"
+output = 12
+inputs = { audio_in = 10, gain = 11 }
+
+[[connections]]
+module = "MelodySeq"
+output = 13
+inputs = {  }
+
+[[connections]]
+module = "Mixer"
+output = 14
+inputs = { audio_in_1 = 2, audio_in_2 = 5, audio_in_3 = 9, audio_in_4 = 12 }
+
+[[connections]]
+module = "Chorus"
+output = 15
+inputs = { audio_in = 14 }
+
+[[connections]]
+module = "Reverb"
+output = 16
+inputs = { audio_in = 15 }
+
+[[connections]]
+module = "Master"
+output = 17
+inputs = { audio_in = 16 }
