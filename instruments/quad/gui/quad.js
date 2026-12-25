@@ -4,7 +4,7 @@
     var panel = document.getElementById("quad");
     var drag = null;
     var pending = [];
-    var volumeInterval = 30;
+    var dragInterval = 30;
     var notes = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
     var gateOff = -0.05;
     var highestPitch = 8 * 12 + 11;
@@ -48,16 +48,13 @@
         element.className = (classes + (on ? name : "")).trim();
     }
 
-    function send(id, value) {
+    function send(id, value, replace) {
         if (window.location.protocol === "file:") { return; }
-        if (id === "master-volume") {
-            // Index zero is already in flight.
-            for (var index = 1; index < pending.length; index += 1) {
-                if (pending[index].id === id) {
-                    pending.splice(index, 1);
-                    break;
-                }
-            }
+        // Only replace the last unsent value so other messages keep their order.
+        var last = pending.length - 1;
+        if (replace && last > 0 && pending[last].id === id) {
+            pending[last].value = value;
+            return;
         }
         pending.push({ id: id, value: value });
         if (pending.length === 1) { sendNext(); }
@@ -90,7 +87,7 @@
 
     function sendPitch(control) {
         var pitch = pitchIndex(control, selectedOctave(control));
-        send(control.element.id, 440 * Math.pow(2, (pitch - 57) / 12));
+        send(control.element.id, 440 * Math.pow(2, (pitch - 57) / 12), true);
     }
 
     function commitControl(control, previous) {
@@ -102,7 +99,7 @@
             if (control.value === gateOff) {
                 send(enable, false);
             } else {
-                send(id, control.value);
+                send(id, control.value, true);
                 if (previous === gateOff) { send(enable, true); }
             }
             var seq = sequenceId(control);
@@ -112,7 +109,7 @@
             }
             byId(seq + "-steps-value").textContent = count;
         } else {
-            send(id, control.value);
+            send(id, control.value, true);
         }
     }
 
@@ -207,9 +204,9 @@
             value: control.value,
             y: touch ? touch.clientY : event.clientY,
             touchId: touch ? touch.identifier : null,
-            lastVolume: control.value,
-            lastVolumeTime: -Infinity,
-            volumeTimer: null
+            lastValue: control.value,
+            lastSendTime: -Infinity,
+            sendTimer: null
         };
     }
 
@@ -227,34 +224,32 @@
         var span = control.range[1] - control.range[0];
         var travel = control.kind === "fader" ? 62 : 140;
         update(control, drag.value + (drag.y - point.clientY) * span / travel);
-        if (control.kind === "master-volume" && control.value !== drag.lastVolume && drag.volumeTimer === null) {
-            var delay = volumeInterval - (Date.now() - drag.lastVolumeTime);
-            if (delay <= 0) {
-                sendDragVolume();
-            } else {
-                drag.volumeTimer = setTimeout(sendDragVolume, delay);
-            }
+        if (control.value === drag.lastValue) { return; }
+        if (control.kind === "gate" && (control.value === gateOff || drag.lastValue === gateOff)) {
+            sendDragControl();
+        } else if (drag.sendTimer === null) {
+            var delay = dragInterval - (Date.now() - drag.lastSendTime);
+            if (delay <= 0) { sendDragControl(); }
+            else { drag.sendTimer = setTimeout(sendDragControl, delay); }
         }
     }
 
-    function sendDragVolume() {
-        drag.volumeTimer = null;
-        var value = drag.control.value;
-        if (value === drag.lastVolume) { return; }
-        drag.lastVolume = value;
-        drag.lastVolumeTime = Date.now();
-        send(drag.control.element.id, value);
+    function sendDragControl() {
+        if (drag.sendTimer !== null) {
+            clearTimeout(drag.sendTimer);
+            drag.sendTimer = null;
+        }
+        var control = drag.control;
+        if (control.value === drag.lastValue) { return; }
+        commitControl(control, drag.lastValue);
+        drag.lastValue = control.value;
+        drag.lastSendTime = Date.now();
     }
 
     function endDrag(cancelled) {
         var control = drag.control;
         if (cancelled) { update(control, drag.value); }
-        if (control.kind === "master-volume") {
-            if (drag.volumeTimer !== null) { clearTimeout(drag.volumeTimer); }
-            sendDragVolume();
-        } else if (!cancelled && control.value !== drag.value) {
-            commitControl(control, drag.value);
-        }
+        sendDragControl();
         drag = null;
     }
 
