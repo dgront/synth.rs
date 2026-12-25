@@ -4,6 +4,13 @@ A versatile modular software synthesizer written in Rust with web GUI support.
 
 It features a variety of modules, including oscillators, filters, envelopes, LFOs, mixers, and effects. The synthesizer can be controlled via a web interface or through command-line patches defined in TOML files. 
 
+**Winter Bells** — Christmas-inspired demo composition in D minor.
+
+
+https://github.com/user-attachments/assets/b6e754bb-a435-46d3-bc93-75dca2e847a7
+
+
+
 ## Get started
 
 You need Rust with Cargo and a working audio output. The project uses PortAudio on macOS and ALSA on Linux, including Raspberry Pi.
