@@ -39,13 +39,21 @@ or just:
 ./target/release/synth_web
 ```
 
+<a href="docs/images/quad.png">
+  <img align="right"
+       width="45%"
+       src="docs/images/Quad_screen.png"
+       alt="Quad synthesizer web interface"
+       title="Click to enlarge">
+</a>
+
 On a device on the same network, open the host's LAN IP and port in Safari, for example `http://192.168.1.20:8080/`. The server listens on all IPv4 interfaces by default. To listen on a specific interface, pass its address with `--bind`, for example `--bind 192.168.1.20`.
 
 The instrument and port default to `quad` and `8080`.
 
 Starting `synth_web` plays Glass Geometry through the host's audio output. Stop the server and playback with Ctrl+C.
 
-Drag knobs and faders vertically, the instrument's controls updates during the drag. 
+Drag knobs and faders vertically to hear changes during the drag. The page sends changed values about every 30 ms and sends the final value on release. Sequencer gate transitions to and from OFF enter the queue immediately.
 
 Each sequencer pitch knob moves up to twelve semitones in either direction from A in the selected octave. Changing the octave transposes all eight slots. A gate of `0%` plays a rest. Turn one detent lower to `OFF` to skip the slot, then turn right to add it back as a rest. STEPS shows the number of enabled slots.
 
