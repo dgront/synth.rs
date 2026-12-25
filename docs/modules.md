@@ -13,6 +13,7 @@ Each module writes one block of audio or modulation samples. A patch connects bl
 | [`LowPassFilter`](../src/modules/filters.rs#L38) | First-order low-pass filtered audio | Required `AudioIn`, optional `Frequency` for cutoff modulation | `Frequency`, `Depth`                                |
 | [`BiquadFilter`](../src/modules/filters.rs#L108) | Second-order low-pass filtered audio with adjustable resonance | Required `AudioIn`, optional `Frequency` for cutoff modulation | `Frequency`, `Depth`, `Resonance`                   |
 | [`Chorus`](../src/modules/chorus.rs) | Dry audio mixed with a modulated delay | Required `AudioIn`, optional `Frequency` for an external modulation signal | `Frequency`, `Depth`, `Mix`                         |
+| [`Distortion`](../src/modules/distortion.rs) | Hard or soft clipping blended with dry audio | Required `AudioIn` | `DistortionMode`, `Drive`, `Mix` |
 | [`Freeverb`](../src/modules/freeverb.rs) | Dry audio mixed with mono reverb | Required `AudioIn` | `RoomSize`, `Damping`, `Mix` |
 | [`Mixer`](../src/modules/mixer.rs) | Sum of connected channels, each scaled by its own gain (default `1.0`) | Numbered `MixerChannel` ports (`audio_in_1`, `audio_in_2`, etc. in TOML) | `ChannelGain` (`gain_1`, `gain_2`, etc. in patch messages) |
 | [`VCA`](../src/modules/vca.rs) | Audio scaled by gain | Required `AudioIn`, optional `Gain` for per-sample gain | `Gain`                                              |
@@ -27,6 +28,7 @@ Each module writes one block of audio or modulation samples. A patch connects bl
   - Envelope message durations are in seconds and levels are clamped to `0–1`. Changes to an active ramp take effect from its current level. Text messages accept duration names such as `attack` or `attack_time`.
   - The `envelope_mode` message accepts the same names as TOML. Changing modes starts the attack from the current level if the gate is open. In AD mode, `Release` sets the decay duration.
 - **Filters.** `Frequency` sets the base cutoff in Hz. With a modulation input connected, both filters multiply the cutoff by `2^(Depth × input)` per sample. The biquad also accepts `Resonance` as its Q value.
+- **Distortion.** Use `kind = "distortion"` with `mode = "soft_clip"` (default) or `mode = "hard_clip"`. The optional `drive` and `mix` both default to `1.0`. Drive is clamped to nonnegative values, and mix ranges from `0` for dry to `1` for clipped audio. The `distortion_mode` message accepts the same names as TOML.
 - **Chorus and gain.** Chorus uses an internal sine to modulate delay time when no external modulation is connected. Its `Frequency` message sets the internal sine rate in Hz. `Mix` ranges from `0` for dry to `1` for delayed. The VCA multiplies its audio input by the base `Gain` and, when connected, by the `Gain` input sample.
 
 ## Creating a patch

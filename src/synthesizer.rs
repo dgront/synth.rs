@@ -88,6 +88,7 @@ pub(crate) fn validate_patch(module_configs: &[ModuleConfig], pipeline: &[Pipeli
         if matches!(
             module,
             ModuleConfig::Chorus { .. }
+                | ModuleConfig::Distortion { .. }
                 | ModuleConfig::Freeverb { .. }
                 | ModuleConfig::LowPassFilter { .. }
                 | ModuleConfig::BiquadFilter { .. }

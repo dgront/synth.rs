@@ -3,8 +3,8 @@ use std::sync::mpsc::SyncSender;
 use toml::{Table, Value};
 
 use super::{
-    BiquadFilter, Chorus, Envelope, EnvelopeMode, Freeverb, Input, LFO, LowPassFilter, Mixer, Module,
-    Oscillator, RtMessage, UnisonOscillator, VCA,
+    BiquadFilter, Chorus, Distortion, DistortionMode, Envelope, EnvelopeMode, Freeverb, Input, LFO,
+    LowPassFilter, Mixer, Module, Oscillator, RtMessage, UnisonOscillator, VCA,
 };
 use crate::io_utils::{invalid_data, number, read_note, text};
 use crate::sound::SoundWave;
@@ -56,6 +56,12 @@ pub enum ModuleConfig {
         depth: f64,
         mix: f64,
     },
+    Distortion {
+        name: String,
+        mode: DistortionMode,
+        drive: f64,
+        mix: f64,
+    },
     Freeverb {
         name: String,
         room_size: f64,
@@ -100,6 +106,7 @@ impl ModuleConfig {
             | Self::LFO { name, .. }
             | Self::Envelope { name, .. }
             | Self::Chorus { name, .. }
+            | Self::Distortion { name, .. }
             | Self::Freeverb { name, .. }
             | Self::Mixer { name, .. }
             | Self::LowPassFilter { name, .. }
@@ -148,6 +155,7 @@ impl ModuleConfig {
                 chorus.set_mix(mix);
                 Box::new(chorus)
             }
+            Self::Distortion { name, mode, drive, mix } => Box::new(Distortion::from_attrs(name, mode, drive, mix)),
             Self::Freeverb { name, room_size, damping, mix } => {
                 Box::new(Freeverb::from_attrs(name, room_size, damping, mix))
             }
@@ -222,6 +230,16 @@ impl ModuleConfig {
                 frequency: number(table, "frequency")?,
                 depth: number(table, "depth")?,
                 mix: number(table, "mix")?,
+            },
+            "distortion" => Self::Distortion {
+                name,
+                mode: if table.contains_key("mode") {
+                    text(table, "mode")?.parse().map_err(|expected| invalid_data(format!("mode must be {expected}")))?
+                } else {
+                    DistortionMode::default()
+                },
+                drive: if table.contains_key("drive") { number(table, "drive")? } else { 1.0 },
+                mix: if table.contains_key("mix") { number(table, "mix")? } else { 1.0 },
             },
             "freeverb" => Self::Freeverb {
                 name,

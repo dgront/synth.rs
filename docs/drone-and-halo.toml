@@ -38,10 +38,9 @@ depth = 0.0
 name = "GrowlLfo"
 kind = "lfo"
 frequency = 31.0
-depth = 0.35
+depth = 0.25
 gate = true
 waveform = "triangle"
-
 
 [[modules]]
 name = "Growl"
@@ -49,8 +48,9 @@ kind = "unison_oscillator"
 n_voices = 3
 frequency = 36.7081
 gate = true
+#waveform = "triangle"
 waveform = "square"
-detune_fraction = 0.015
+detune_fraction = 0.01
 
 [[modules]]
 name = "GrowlFilter"
@@ -58,6 +58,13 @@ kind = "biquad_filter"
 cutoff = 280.0
 resonance = 3.2
 depth = 0.0
+
+[[modules]]
+name = "GrowlDistortion"
+kind = "distortion"
+mode = "soft_clip"
+drive = 4.0
+mix = 0.5
 
 # ==========================================
 # Melody voice - a sequence in D minor
@@ -144,7 +151,7 @@ steps = [
 [[modules]]
 name = "Mixer"
 kind = "mixer"
-gains = { audio_in_1 = 0.35, audio_in_2 = 0.25, audio_in_3 = 0.35, audio_in_4 = 0.05 }
+gains = { audio_in_1 = 0.3, audio_in_2 = 0.40, audio_in_3 = 0.20, audio_in_4 = 0.05 }
 
 [[modules]]
 name = "Chorus"
@@ -191,66 +198,71 @@ output = 4
 inputs = { frequency = 3 }
 
 [[connections]]
-module = "GrowlFilter"
+module = "GrowlDistortion"
 output = 5
 inputs = { audio_in = 4 }
 
 [[connections]]
-module = "MelodyLfo"
+module = "GrowlFilter"
 output = 6
+inputs = { audio_in = 5 }
+
+[[connections]]
+module = "MelodyLfo"
+output = 7
 inputs = {  }
 
 [[connections]]
 module = "Melody"
-output = 7
-inputs = { frequency = 6 }
+output = 8
+inputs = { frequency = 7 }
 
 [[connections]]
 module = "MelodyEnv"
-output = 8
+output = 9
 inputs = {  }
 
 [[connections]]
 module = "MelodyVca"
-output = 9
-inputs = { audio_in = 7, gain = 8 }
+output = 10
+inputs = { audio_in = 8, gain = 9 }
 
 [[connections]]
 module = "Halo"
-output = 10
-inputs = {  }
-
-[[connections]]
-module = "HaloEnv"
 output = 11
 inputs = {  }
 
 [[connections]]
-module = "HaloVca"
+module = "HaloEnv"
 output = 12
-inputs = { audio_in = 10, gain = 11 }
+inputs = {  }
+
+[[connections]]
+module = "HaloVca"
+output = 13
+inputs = { audio_in = 11, gain = 12 }
 
 [[connections]]
 module = "MelodySeq"
-output = 13
+output = 14
 inputs = {  }
 
 [[connections]]
 module = "Mixer"
-output = 14
-inputs = { audio_in_1 = 2, audio_in_2 = 5, audio_in_3 = 9, audio_in_4 = 12 }
+output = 15
+inputs = { audio_in_1 = 2, audio_in_2 = 6, audio_in_3 = 10, audio_in_4 = 13 }
 
 [[connections]]
 module = "Chorus"
-output = 15
-inputs = { audio_in = 14 }
-
-[[connections]]
-module = "Reverb"
 output = 16
 inputs = { audio_in = 15 }
 
 [[connections]]
-module = "Master"
+module = "Reverb"
 output = 17
 inputs = { audio_in = 16 }
+
+[[connections]]
+module = "Master"
+output = 18
+inputs = { audio_in = 17 }

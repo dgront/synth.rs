@@ -1,6 +1,6 @@
 use std::fmt;
 
-use super::{module::channel_number, EnvelopeMode};
+use super::{module::channel_number, DistortionMode, EnvelopeMode};
 use crate::sound::SoundWave;
 
 /// Represents a parameter value that can be set on a module in the synthesizer.
@@ -40,6 +40,10 @@ pub enum Parameter {
     ChannelGain(usize, f64),
     Resonance(f64),
     Mix(f64),
+    /// Input gain applied before distortion.
+    Drive(f64),
+    /// Selects the distortion algorithm.
+    DistortionMode(DistortionMode),
     RoomSize(f64),
     Damping(f64),
     Bpm(f64),
@@ -113,6 +117,8 @@ impl Parameter {
             "gain" => Self::Gain(number()?),
             "resonance" => Self::Resonance(number()?),
             "mix" => Self::Mix(number()?),
+            "drive" => Self::Drive(number()?),
+            "distortion_mode" => Self::DistortionMode(value.parse().map_err(invalid_value)?),
             "room_size" => Self::RoomSize(number()?),
             "damping" => Self::Damping(number()?),
             "bpm" => Self::Bpm(number()?),

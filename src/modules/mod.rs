@@ -34,6 +34,10 @@ mod chorus;
 pub use chorus::*;
 
 #[doc(hidden)]
+mod distortion;
+pub use distortion::{Distortion, DistortionMode};
+
+#[doc(hidden)]
 mod freeverb;
 pub use freeverb::Freeverb;
 
