@@ -353,13 +353,3 @@ inputs = { audio_in = 22 }
 module = "Master"
 output = 24
 inputs = { audio_in = 23 }
-
-# ==========================================
-# Keyboard
-# ==========================================
-
-[keyboard]
-frequency_targets = ["Bass", "Warm", "Strings", "Air"]
-gate_targets = ["BassEnv", "WarmEnv", "StringsEnv", "AirEnv"]
-
-

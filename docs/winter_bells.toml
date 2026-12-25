@@ -1,0 +1,381 @@
+# Winter Bells
+# Christmas-inspired orchestral miniature.
+# D minor, 108 BPM, 3/4 time.
+# Four independent sequenced voices.
+
+# ==========================================
+# SILVER BELLS
+# ==========================================
+
+[[modules]]
+kind = "sequencer"
+name = "SilverSeq"
+bpm = 108.0
+steps_per_beat = 2
+frequency_targets = ["SilverBells"]
+gate_targets = ["SilverEnv"]
+steps = [
+    # D minor
+    { note = "A5", gate = 0.6, is_enabled = true },
+    { note = "F5", gate = 0.6, is_enabled = true },
+    { note = "G5", gate = 0.6, is_enabled = true },
+    { note = "A5", gate = 0.6, is_enabled = true },
+    { note = "D5", gate = 0.6, is_enabled = true },
+    { note = "F5", gate = 0.6, is_enabled = true },
+
+    # B-flat major
+    { note = "Bb5", gate = 0.6, is_enabled = true },
+    { note = "F5", gate = 0.6, is_enabled = true },
+    { note = "G5", gate = 0.6, is_enabled = true },
+    { note = "Bb5", gate = 0.6, is_enabled = true },
+    { note = "D5", gate = 0.6, is_enabled = true },
+    { note = "F5", gate = 0.6, is_enabled = true },
+
+    # G minor
+    { note = "Bb5", gate = 0.6, is_enabled = true },
+    { note = "G5", gate = 0.6, is_enabled = true },
+    { note = "A5", gate = 0.6, is_enabled = true },
+    { note = "Bb5", gate = 0.6, is_enabled = true },
+    { note = "D5", gate = 0.6, is_enabled = true },
+    { note = "G5", gate = 0.6, is_enabled = true },
+
+    # A major
+    { note = "A5", gate = 0.6, is_enabled = true },
+    { note = "E5", gate = 0.6, is_enabled = true },
+    { note = "G5", gate = 0.6, is_enabled = true },
+    { note = "A5", gate = 0.6, is_enabled = true },
+    { note = "C#5", gate = 0.6, is_enabled = true },
+    { note = "E5", gate = 0.6, is_enabled = true },
+]
+
+[[modules]]
+kind = "unison_oscillator"
+name = "SilverBells"
+note = "A5"
+waveform = "triangle"
+n_voices = 2
+detune_fraction = 0.025
+gate = true
+
+[[modules]]
+kind = "envelope"
+name = "SilverEnv"
+mode = "ad"
+attack_time = 0.004
+decay_time = 0.175
+
+[[modules]]
+kind = "biquad_filter"
+name = "SilverFilter"
+cutoff = 2000.0
+resonance = 1.5
+depth = 1.0
+
+[[modules]]
+kind = "vca"
+name = "SilverVca"
+gain = 1.0
+
+# ==========================================
+# CRYSTAL BELLS
+# ==========================================
+
+[[modules]]
+kind = "sequencer"
+name = "CrystalSeq"
+bpm = 108.0
+steps_per_beat = 1
+frequency_targets = ["CrystalBells"]
+gate_targets = ["CrystalEnv"]
+steps = [
+    { note = "D6", gate = 0.5, is_enabled = true },
+    { note = "D6", gate = 0.0, is_enabled = true },
+    { note = "A6", gate = 0.5, is_enabled = true },
+
+    { note = "F6", gate = 0.5, is_enabled = true },
+    { note = "D6", gate = 0.5, is_enabled = true },
+    { note = "D6", gate = 0.0, is_enabled = true },
+
+    { note = "G6", gate = 0.5, is_enabled = true },
+    { note = "G6", gate = 0.0, is_enabled = true },
+    { note = "D6", gate = 0.5, is_enabled = true },
+
+    { note = "E6", gate = 0.5, is_enabled = true },
+    { note = "C#6", gate = 0.5, is_enabled = true },
+    { note = "E6", gate = 0.5, is_enabled = true },
+]
+
+[[modules]]
+kind = "unison_oscillator"
+name = "CrystalBells"
+note = "D6"
+waveform = "sine"
+n_voices = 2
+detune_fraction = 0.045
+gate = true
+
+[[modules]]
+kind = "envelope"
+name = "CrystalEnv"
+mode = "ad"
+attack_time = 0.003
+decay_time = 0.35
+
+[[modules]]
+kind = "vca"
+name = "CrystalVca"
+gain = 1.0
+
+# ==========================================
+# WINTER STRINGS
+# ==========================================
+
+[[modules]]
+kind = "sequencer"
+name = "StringsSeq"
+bpm = 36.0
+steps_per_beat = 1
+frequency_targets = ["WinterStrings"]
+gate_targets = ["StringsEnv"]
+steps = [
+    { note = "F3", gate = 0.72, is_enabled = true },
+    { note = "D3", gate = 0.72, is_enabled = true },
+    { note = "Bb3", gate = 0.72, is_enabled = true },
+    { note = "C#3", gate = 0.72, is_enabled = true },
+]
+
+[[modules]]
+kind = "lfo"
+name = "StringsDrift"
+frequency = 0.37
+depth = 0.003
+waveform = "sine"
+gate = true
+
+[[modules]]
+kind = "unison_oscillator"
+name = "WinterStrings"
+note = "F3"
+waveform = "sawtooth"
+n_voices = 5
+detune_fraction = 0.18
+gate = true
+
+[[modules]]
+kind = "envelope"
+name = "StringsEnv"
+mode = "adsr"
+attack_time = 0.22
+decay_time = 0.35
+sustain_level = 0.8
+release_time = 0.28
+
+[[modules]]
+kind = "biquad_filter"
+name = "StringsFilter"
+cutoff = 480.0
+resonance = 0.9
+depth = 1.4
+
+[[modules]]
+kind = "vca"
+name = "StringsVca"
+gain = 1.0
+
+# ==========================================
+# CATHEDRAL BASS
+# ==========================================
+
+[[modules]]
+kind = "sequencer"
+name = "BassSeq"
+bpm = 108.0
+steps_per_beat = 1
+frequency_targets = ["CathedralBass"]
+gate_targets = ["BassEnv"]
+steps = [
+    { note = "D2", gate = 0.72, is_enabled = true },
+    { note = "A2", gate = 0.55, is_enabled = true },
+    { note = "D3", gate = 0.55, is_enabled = true },
+
+    { note = "Bb1", gate = 0.72, is_enabled = true },
+    { note = "F2", gate = 0.55, is_enabled = true },
+    { note = "Bb2", gate = 0.55, is_enabled = true },
+
+    { note = "G1", gate = 0.72, is_enabled = true },
+    { note = "D2", gate = 0.55, is_enabled = true },
+    { note = "G2", gate = 0.55, is_enabled = true },
+
+    { note = "A1", gate = 0.72, is_enabled = true },
+    { note = "E2", gate = 0.55, is_enabled = true },
+    { note = "A2", gate = 0.55, is_enabled = true },
+]
+
+[[modules]]
+kind = "oscillator"
+name = "CathedralBass"
+note = "D2"
+waveform = "triangle"
+gate = true
+
+[[modules]]
+kind = "envelope"
+name = "BassEnv"
+mode = "adsr"
+attack_time = 0.025
+decay_time = 0.12
+sustain_level = 0.65
+release_time = 0.075
+
+[[modules]]
+kind = "biquad_filter"
+name = "BassFilter"
+cutoff = 350.0
+resonance = 0.8
+depth = 0.5
+
+[[modules]]
+kind = "vca"
+name = "BassVca"
+gain = 1.0
+
+# ==========================================
+# MIXER AND EFFECTS
+# ==========================================
+
+[[modules]]
+kind = "mixer"
+name = "Mixer"
+gains = { audio_in_1 = 0.32, audio_in_2 = 0.13, audio_in_3 = 0.20, audio_in_4 = 0.15 }
+
+[[modules]]
+kind = "chorus"
+name = "Chorus"
+frequency = 0.2
+depth = 0.35
+mix = 0.18
+
+[[modules]]
+kind = "freeverb"
+name = "Reverb"
+room_size = 0.95
+damping = 0.35
+mix = 0.30
+
+[[modules]]
+kind = "vca"
+name = "Master"
+gain = 0.85
+
+# ==========================================
+# CONNECTIONS
+# ==========================================
+
+[[connections]]
+module = "SilverSeq"
+output = 0
+
+[[connections]]
+module = "SilverBells"
+output = 1
+
+[[connections]]
+module = "SilverEnv"
+output = 2
+
+[[connections]]
+module = "SilverFilter"
+output = 3
+inputs = { audio_in = 1, frequency = 2 }
+
+[[connections]]
+module = "SilverVca"
+output = 4
+inputs = { audio_in = 3, gain = 2 }
+
+[[connections]]
+module = "CrystalSeq"
+output = 5
+
+[[connections]]
+module = "CrystalBells"
+output = 6
+
+[[connections]]
+module = "CrystalEnv"
+output = 7
+
+[[connections]]
+module = "CrystalVca"
+output = 8
+inputs = { audio_in = 6, gain = 7 }
+
+[[connections]]
+module = "StringsSeq"
+output = 9
+
+[[connections]]
+module = "StringsDrift"
+output = 10
+
+[[connections]]
+module = "WinterStrings"
+output = 11
+inputs = { frequency = 10 }
+
+[[connections]]
+module = "StringsEnv"
+output = 12
+
+[[connections]]
+module = "StringsFilter"
+output = 13
+inputs = { audio_in = 11, frequency = 12 }
+
+[[connections]]
+module = "StringsVca"
+output = 14
+inputs = { audio_in = 13, gain = 12 }
+
+[[connections]]
+module = "BassSeq"
+output = 15
+
+[[connections]]
+module = "CathedralBass"
+output = 16
+
+[[connections]]
+module = "BassEnv"
+output = 17
+
+[[connections]]
+module = "BassFilter"
+output = 18
+inputs = { audio_in = 16, frequency = 17 }
+
+[[connections]]
+module = "BassVca"
+output = 19
+inputs = { audio_in = 18, gain = 17 }
+
+[[connections]]
+module = "Mixer"
+output = 20
+inputs = { audio_in_1 = 4, audio_in_2 = 8, audio_in_3 = 14, audio_in_4 = 19 }
+
+[[connections]]
+module = "Chorus"
+output = 21
+inputs = { audio_in = 20 }
+
+[[connections]]
+module = "Reverb"
+output = 22
+inputs = { audio_in = 21 }
+
+[[connections]]
+module = "Master"
+output = 23
+inputs = { audio_in = 22 }
+

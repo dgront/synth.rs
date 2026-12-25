@@ -1,0 +1,290 @@
+# C-major ambient bed with a separate terminal keyboard voice.
+# Type a note such as C, E, or G and press Enter. Submit a blank line to release it.
+
+# Beyond the Horizon
+# Evolving C-major ambient landscape with a keyboard lead.
+# Type a note and press Enter. Submit a blank line to release it.
+
+# ==========================================
+# FOUNDATION
+# ==========================================
+
+[[modules]]
+kind = "oscillator"
+name = "DroneRoot"
+note = "C2"
+waveform = "sine"
+gate = true
+
+# ==========================================
+# WARM HARMONIC PAD
+# ==========================================
+
+[[modules]]
+kind = "sequencer"
+name = "PadSequencer"
+bpm = 30.0
+steps_per_beat = 1
+frequency_targets = ["WarmPad"]
+gate_targets = ["PadEnvelope"]
+steps = [
+    { note = "E3", gate = 0.65, is_enabled = true },
+    { note = "G3", gate = 0.65, is_enabled = true },
+    { note = "B3", gate = 0.65, is_enabled = true },
+    { note = "G3", gate = 0.65, is_enabled = true },
+    { note = "A3", gate = 0.65, is_enabled = true },
+    { note = "E3", gate = 0.65, is_enabled = true },
+    { note = "F3", gate = 0.65, is_enabled = true },
+    { note = "A3", gate = 0.65, is_enabled = true },
+]
+
+[[modules]]
+kind = "lfo"
+name = "PadDrift"
+frequency = 0.071
+depth = 0.003
+waveform = "sine"
+gate = true
+
+[[modules]]
+kind = "unison_oscillator"
+name = "WarmPad"
+note = "E3"
+waveform = "triangle"
+n_voices = 5
+detune_fraction = 0.14
+gate = true
+
+[[modules]]
+kind = "envelope"
+name = "PadEnvelope"
+mode = "adsr"
+attack_time = 0.65
+decay_time = 0.5
+sustain_level = 0.75
+release_time = 0.55
+
+[[modules]]
+kind = "biquad_filter"
+name = "PadFilter"
+cutoff = 450.0
+resonance = 1.1
+depth = 1.5
+
+[[modules]]
+kind = "vca"
+name = "PadVca"
+gain = 1.0
+
+# ==========================================
+# SHIMMER - SPARSE HIGH NOTES
+# ==========================================
+
+[[modules]]
+kind = "sequencer"
+name = "ShimmerSequencer"
+bpm = 24.0
+steps_per_beat = 1
+frequency_targets = ["Shimmer"]
+gate_targets = ["ShimmerEnvelope"]
+steps = [
+    { note = "G5", gate = 0.25, is_enabled = true },
+    { note = "G5", gate = 0.00, is_enabled = true },
+    { note = "D6", gate = 0.35, is_enabled = true },
+    { note = "B5", gate = 0.25, is_enabled = true },
+    { note = "B5", gate = 0.00, is_enabled = true },
+    { note = "E5", gate = 0.40, is_enabled = true },
+    { note = "E5", gate = 0.00, is_enabled = true },
+]
+
+[[modules]]
+kind = "unison_oscillator"
+name = "Shimmer"
+note = "G5"
+waveform = "sine"
+n_voices = 2
+detune_fraction = 0.045
+gate = true
+
+[[modules]]
+kind = "envelope"
+name = "ShimmerEnvelope"
+mode = "adsr"
+attack_time = 0.18
+decay_time = 0.35
+sustain_level = 0.35
+release_time = 1.1
+
+[[modules]]
+kind = "vca"
+name = "ShimmerVca"
+gain = 1.0
+
+# ==========================================
+# KEYBOARD LEAD
+# ==========================================
+
+[[modules]]
+kind = "lfo"
+name = "KeyboardVibrato"
+frequency = 4.7
+depth = 0.0025
+waveform = "sine"
+gate = true
+
+[[modules]]
+kind = "unison_oscillator"
+name = "KeyboardVoice"
+note = "C4"
+waveform = "sawtooth"
+n_voices = 3
+detune_fraction = 0.09
+gate = true
+
+[[modules]]
+kind = "envelope"
+name = "KeyboardEnvelope"
+mode = "adsr"
+attack_time = 0.045
+decay_time = 0.45
+sustain_level = 0.65
+release_time = 0.65
+
+[[modules]]
+kind = "biquad_filter"
+name = "KeyboardFilter"
+cutoff = 650.0
+resonance = 1.4
+depth = 2.0
+
+[[modules]]
+kind = "vca"
+name = "KeyboardVca"
+gain = 1.0
+
+# ==========================================
+# MIXER AND EFFECTS
+# ==========================================
+
+[[modules]]
+kind = "mixer"
+name = "Mixer"
+gains = { audio_in_1 = 0.16, audio_in_2 = 0.23, audio_in_3 = 0.02, audio_in_4 = 0.38 }
+
+[[modules]]
+kind = "chorus"
+name = "Chorus"
+frequency = 0.19
+depth = 0.4
+mix = 0.28
+
+[[modules]]
+kind = "freeverb"
+name = "Reverb"
+room_size = 0.94
+damping = 0.45
+mix = 0.38
+
+[[modules]]
+kind = "vca"
+name = "Master"
+gain = 0.75
+
+# ==========================================
+# CONNECTIONS
+# ==========================================
+
+[[connections]]
+module = "DroneRoot"
+output = 0
+
+[[connections]]
+module = "PadSequencer"
+output = 1
+
+[[connections]]
+module = "PadDrift"
+output = 2
+
+[[connections]]
+module = "WarmPad"
+output = 3
+inputs = { frequency = 2 }
+
+[[connections]]
+module = "PadEnvelope"
+output = 4
+
+[[connections]]
+module = "PadFilter"
+output = 5
+inputs = { audio_in = 3, frequency = 4 }
+
+[[connections]]
+module = "PadVca"
+output = 6
+inputs = { audio_in = 5, gain = 4 }
+
+[[connections]]
+module = "ShimmerSequencer"
+output = 7
+
+[[connections]]
+module = "Shimmer"
+output = 8
+
+[[connections]]
+module = "ShimmerEnvelope"
+output = 9
+
+[[connections]]
+module = "ShimmerVca"
+output = 10
+inputs = { audio_in = 8, gain = 9 }
+
+[[connections]]
+module = "KeyboardVibrato"
+output = 11
+
+[[connections]]
+module = "KeyboardVoice"
+output = 12
+inputs = { frequency = 11 }
+
+[[connections]]
+module = "KeyboardEnvelope"
+output = 13
+
+[[connections]]
+module = "KeyboardFilter"
+output = 14
+inputs = { audio_in = 12, frequency = 13 }
+
+[[connections]]
+module = "KeyboardVca"
+output = 15
+inputs = { audio_in = 14, gain = 13 }
+
+[[connections]]
+module = "Mixer"
+output = 16
+inputs = { audio_in_1 = 0, audio_in_2 = 6, audio_in_3 = 10, audio_in_4 = 15 }
+
+[[connections]]
+module = "Chorus"
+output = 17
+inputs = { audio_in = 16 }
+
+[[connections]]
+module = "Reverb"
+output = 18
+inputs = { audio_in = 17 }
+
+[[connections]]
+module = "Master"
+output = 19
+inputs = { audio_in = 18 }
+
+[keyboard]
+frequency_targets = ["KeyboardVoice"]
+gate_targets = ["KeyboardEnvelope"]

@@ -182,9 +182,3 @@ inputs = { audio_in = 9, gain = 3 }
 module = "Reverb"
 output = 11
 inputs = { audio_in = 10 }
-
-# --- Keyboard ---
-
-[keyboard]
-frequency_targets = ["Wave1", "Wave2", "Wave3"]
-gate_targets = ["Env1", "Env2"]
