@@ -20,21 +20,37 @@ You need Rust with Cargo and a working audio output. The project uses PortAudio 
 | macOS | Uses the default output device through PortAudio. If you use Homebrew, you can install the native build dependencies with `brew install portaudio pkg-config`. |
 | Debian, Ubuntu, or Raspberry Pi OS | Install the ALSA build dependencies with `sudo apt install libasound2-dev pkg-config`. If playback cannot open the device, set `ALSA_DEVICE` in [`src/settings.rs`](src/settings.rs) to match your setup. The default is `plughw:1,0`. |
 
-Run the built-in patch from the repository root.
+## Command line interface
+Compile and run the command line client; by default it plays a built-in patch from the repository root.
 
 ```sh
 cargo run --release --bin synth
 ```
 
-To play a custom patch, pass the path to its `.toml` file after `--`. Example patches are in [docs/](docs/).
+### Playing a custom patch
+To play a custom patch, pass the path to its `.toml` file after `--` or just execute the command line app with a parameter:
 
 ```sh
 cargo run --release --bin synth -- docs/polyrythm.toml
+./targets/release/synth ./docs/winter_bells.toml
 ```
+
+Example patches are in [docs/](docs/).
 
 Press **Ctrl+C** to stop playback.
 
+### Creating your own patch 
 See the [sound module reference](docs/modules.md) for all implemented modules, their inputs, and their controls.
+
+### Record a patch offline
+
+With FFmpeg on your `PATH`, pass `--record` and a positive `--duration` in seconds.
+
+```sh
+cargo run --release --bin synth -- docs/winter_bells.toml --record winter-bells.mp4 --duration 30
+```
+
+Recording uses the patch's sequencers and DSP without opening an audio device or reading the keyboard. Duration is rounded to the nearest sample. Use `.wav` for uncompressed float PCM, `.flac` for lossless FLAC, `.mp3` for MP3, or `.mp4` for 192 kbps AAC audio. Choose a new filename for each recording.
 
 ## QUAD web interface
 
