@@ -168,14 +168,20 @@ impl Envelope {
         }
     }
 
-    /// Open or closes the gate and enters the appropriate stage.
+    /// Opens or closes the gate and enters the appropriate stage.
     ///
-    /// Opening a gate starts [`Attack`] from idle or ramps down over 3 ms before retriggering an active envelope.
-    /// Closing the gate starts the [`Release`] stage during attack, decay, or sustain except in one-shot AD mode.
+    /// Opening the gate starts Attack from idle or from the current level during AR Release.
+    /// Other active stages ramp down over 3 ms before restarting Attack.
+    /// Closing the gate starts Release during attack, decay, or sustain except in one-shot AD mode.
     fn set_gate(&mut self, open: bool) {
         self.gate = open;
         if open {
-            self.enter(if self.stage == Stage::Idle { Stage::Attack } else { Stage::Retrigger });
+            let stage = match self.stage {
+                Stage::Idle => Stage::Attack,
+                Stage::Release if self.mode == EnvelopeMode::AR => Stage::Attack,
+                _ => Stage::Retrigger,
+            };
+            self.enter(stage);
         } else if self.mode != EnvelopeMode::AD {
             match self.stage {
                 Stage::Attack | Stage::Decay | Stage::Sustain => self.enter(Stage::Release),

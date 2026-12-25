@@ -42,6 +42,19 @@ fn ar_can_release_during_attack_or_hold_at_the_peak() {
 }
 
 #[test]
+fn ar_restarts_attack_from_the_current_release_level() {
+    let mut envelope = Envelope::ar("AR", 2.0 * DT, 4.0 * DT);
+    envelope.set_parameter(Parameter::Gate(true));
+    assert_eq!(render::<2>(&mut envelope), [0.5, 1.0]);
+
+    envelope.set_parameter(Parameter::Gate(false));
+    assert_eq!(render::<2>(&mut envelope), [0.75, 0.5]);
+
+    envelope.set_parameter(Parameter::Gate(true));
+    assert_eq!(render::<3>(&mut envelope), [0.75, 1.0, 1.0]);
+}
+
+#[test]
 fn adsr_holds_its_sustain_level_until_gate_off() {
     let mut envelope = Envelope::adsr("ADSR", 2.0 * DT, 2.0 * DT, 0.25, 2.0 * DT);
     assert_eq!(render::<2>(&mut envelope), [0.0; 2]);
