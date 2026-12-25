@@ -133,7 +133,7 @@ pub struct Synthesizer {
     tx: SyncSender<RtMessage>,
     rx: Receiver<RtMessage>,
     modules: HashMap<String, Box<dyn Module>>,
-    device: Device,
+    device: Option<Device>,
     buffers: Vec<[f32; BUFFER_FRAMES]>,
     pipeline: Vec<PipelineStep>,
     keyboard: Option<Keyboard>,
@@ -147,10 +147,16 @@ impl Synthesizer {
     }
 
     pub fn from_toml_str(source: &str) -> AudioResult<Self> {
+        Self::load_patch(source, Some(Device::new()?))
+    }
 
-        // --- Initialize the synthesizer with a new audio device; no modules or connections yet.
-        let mut synth = Self::new(Device::new()?);
+    /// Loads a patch for offline rendering without opening a playback device.
+    pub fn from_toml_str_offline(source: &str) -> AudioResult<Self> {
+        Self::load_patch(source, None)
+    }
 
+    fn load_patch(source: &str, device: Option<Device>) -> AudioResult<Self> {
+        let mut synth = Self::with_device(device);
         let patch = source.parse::<Table>()?;
         let configs = modules_from_toml_table(&patch)?;
         let pipeline = read_connections(&patch)?;
@@ -173,6 +179,10 @@ impl Synthesizer {
     }
 
     pub fn new(device: Device) -> Self {
+        Self::with_device(Some(device))
+    }
+
+    fn with_device(device: Option<Device>) -> Self {
         let (tx, rx) = sync_channel(1024);
         let modules: HashMap<String, Box<dyn Module>> = HashMap::new();
         Self { tx, rx, modules, device, buffers: Vec::new(), pipeline: Vec::new(), keyboard: None, frame: 0 }
@@ -211,58 +221,41 @@ impl Synthesizer {
 
     pub fn run(&mut self) -> AudioResult<()> {
 
+        if self.device.is_none() {
+            return Err("Offline synthesizer has no playback device".into());
+        }
         if let Some(mut keyboard) = self.keyboard.take() {
             std::thread::spawn(move || keyboard.run());
         }
         let mut buffer = [0.0f32; BUFFER_FRAMES * CHANNELS];
 
         loop {
-            while let Ok(message) = self.rx.try_recv() {
-                self.handle_message(message);
+            for (frame, &sample) in self.render_block(BUFFER_FRAMES).iter().enumerate() {
+                buffer[frame * CHANNELS..(frame + 1) * CHANNELS].fill(sample);
             }
-
-            // Execute the synthesis pipeline.
-            for step in &self.pipeline {
-                let output_idx = step.output;
-
-                // Split buffers to borrow the output mutably and earlier input buffers immutably.
-                let (before, output_and_after) =
-                    self.buffers.split_at_mut(output_idx);
-
-                let output = &mut output_and_after[0];
-
-                let inputs: HashMap<Input, &[f32]> = step.inputs
-                    .iter()
-                    .map(|(&input_type, &buffer_idx)| {
-                        (
-                            input_type,
-                            &before[buffer_idx][..],
-                        )
-                    })
-                    .collect();
-
-                let module = self.modules
-                    .get_mut(&step.module_id)
-                    .expect("Unknown module in pipeline");
-
-                module.sample(&inputs, output);
-            }
-
-            // Use the output of the last pipeline step.
-            let final_idx = self.pipeline.last().unwrap().output;
-            let final_buffer = &self.buffers[final_idx];
-
-            // Convert mono to interleaved audio channels.
-            for (frame, &sample) in final_buffer.iter().enumerate() {
-                for channel in 0..CHANNELS {
-                    buffer[frame * CHANNELS + channel] = sample;
-                }
-            }
-
-            self.frame += BUFFER_FRAMES as u64;
-            self.device.write(&buffer)?;
-            // self.debug("debug.tsv").unwrap();
+            self.device.as_mut().unwrap().write(&buffer)?;
         }
+    }
+
+    /// Processes queued messages and renders up to `BUFFER_FRAMES` mono samples.
+    pub fn render_block(&mut self, frames: usize) -> &[f32] {
+        assert!((1..=BUFFER_FRAMES).contains(&frames));
+        while let Ok(message) = self.rx.try_recv() {
+            self.handle_message(message);
+        }
+
+        for step in &self.pipeline {
+            // Borrow this output mutably and its earlier input buffers immutably.
+            let (before, output_and_after) = self.buffers.split_at_mut(step.output);
+            let output = &mut output_and_after[0][..frames];
+            let inputs = step.inputs.iter().map(|(&input, &index)| (input, &before[index][..frames])).collect();
+            let module = self.modules.get_mut(&step.module_id).expect("Unknown module in pipeline");
+            module.sample(&inputs, output);
+        }
+
+        self.frame += frames as u64;
+        let final_idx = self.pipeline.last().unwrap().output;
+        &self.buffers[final_idx][..frames]
     }
 
     fn handle_message(&mut self, message: RtMessage) {
