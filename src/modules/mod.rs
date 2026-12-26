@@ -14,6 +14,10 @@ mod lfo;
 pub use lfo::*;
 
 #[doc(hidden)]
+mod noise;
+pub use noise::{Noise, NoiseColor};
+
+#[doc(hidden)]
 mod oscillator;
 pub use oscillator::*;
 

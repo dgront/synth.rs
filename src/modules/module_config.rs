@@ -2,11 +2,13 @@ use std::{collections::HashMap, fs, io, path::Path};
 use std::sync::mpsc::SyncSender;
 use toml::{Table, Value};
 
+use super::noise::{DENSITY_RANGE, RATE_RANGE};
 use super::{
     BiquadFilter, Chorus, Distortion, DistortionMode, Envelope, EnvelopeMode, Freeverb, Input, LFO,
-    LowPassFilter, Mixer, Module, Oscillator, RtMessage, UnisonOscillator, VCA,
+    LowPassFilter, Mixer, Module, Noise, NoiseColor, Oscillator, RtMessage, UnisonOscillator, VCA,
 };
 use crate::io_utils::{invalid_data, number, read_note, text};
+use crate::settings::SAMPLING_RATE;
 use crate::sound::SoundWave;
 use crate::{Sequencer, Step};
 
@@ -39,6 +41,12 @@ pub enum ModuleConfig {
         depth: f64,
         gate: bool,
         waveform: SoundWave,
+    },
+    Noise {
+        name: String,
+        color: NoiseColor,
+        rate: f64,
+        density: f64,
     },
     Envelope {
         name: String,
@@ -104,6 +112,7 @@ impl ModuleConfig {
             Self::UnisonOscillator { name, .. }
             | Self::Oscillator { name, .. }
             | Self::LFO { name, .. }
+            | Self::Noise { name, .. }
             | Self::Envelope { name, .. }
             | Self::Chorus { name, .. }
             | Self::Distortion { name, .. }
@@ -138,6 +147,7 @@ impl ModuleConfig {
             Self::LFO { name, frequency, depth, gate, waveform } => {
                 Box::new(LFO::from_attrs(name, frequency, depth, gate, waveform))
             }
+            Self::Noise { name, color, rate, density } => Box::new(Noise::from_attrs(name, color, rate, density)),
             Self::Envelope {
                 name, mode, attack_time, decay_time, decay_level, sustain_time, sustain_level, release_time,
             } => Box::new(match mode {
@@ -224,6 +234,7 @@ impl ModuleConfig {
                 gate: gate(table)?,
                 waveform: waveform(table)?,
             },
+            "noise" => noise_config(table, name)?,
             "envelope" => envelope_config(table, name)?,
             "chorus" => Self::Chorus {
                 name,
@@ -322,6 +333,23 @@ pub fn modules_from_toml_table(patch: &Table) -> io::Result<Vec<ModuleConfig>> {
 }
 
 // --- helper functions for reading module parameters from TOML tables ---
+
+fn noise_config(table: &Table, name: String) -> io::Result<ModuleConfig> {
+    let color = if table.contains_key("color") {
+        text(table, "color")?.parse().map_err(|expected| invalid_data(format!("color must be {expected}")))?
+    } else {
+        NoiseColor::default()
+    };
+    let rate = if table.contains_key("rate") { number(table, "rate")? } else { SAMPLING_RATE };
+    let density = if table.contains_key("density") { number(table, "density")? } else { 1.0 };
+    if !RATE_RANGE.contains(&rate) {
+        return Err(invalid_data(format!("rate must be between 0.1 and {SAMPLING_RATE} Hz")));
+    }
+    if !DENSITY_RANGE.contains(&density) {
+        return Err(invalid_data("density must be in 0..=1"));
+    }
+    Ok(ModuleConfig::Noise { name, color, rate, density })
+}
 
 fn envelope_config(table: &Table, name: String) -> io::Result<ModuleConfig> {
     let mode = text(table, "mode")?.parse().map_err(|expected| invalid_data(format!("mode must be {expected}")))?;

@@ -85,6 +85,9 @@ pub(crate) fn validate_patch(module_configs: &[ModuleConfig], pipeline: &[Pipeli
         let module = modules.get(name).ok_or_else(|| {
             invalid_data(format!("pipeline refers to unknown module {name:?}"))
         })?;
+        if matches!(module, ModuleConfig::Noise { .. }) && !step.inputs.is_empty() {
+            return Err(invalid_data(format!("module {name:?} does not accept sample inputs")));
+        }
         if matches!(
             module,
             ModuleConfig::Chorus { .. }

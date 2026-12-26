@@ -1,0 +1,22 @@
+# Pink noise with a quiet output level.
+
+[[modules]]
+kind = "noise"
+name = "Noise1"
+color = "pink"
+rate = 48000.0
+density = 1.0
+
+[[modules]]
+kind = "vca"
+name = "Master"
+gain = 0.25
+
+[[connections]]
+module = "Noise1"
+output = 0
+
+[[connections]]
+module = "Master"
+output = 1
+inputs = { audio_in = 0 }

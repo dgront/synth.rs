@@ -1,6 +1,7 @@
 use std::fmt;
 
-use super::{module::channel_number, DistortionMode, EnvelopeMode};
+use super::noise::{DENSITY_RANGE, RATE_RANGE};
+use super::{module::channel_number, DistortionMode, EnvelopeMode, NoiseColor};
 use crate::sound::SoundWave;
 
 /// Represents a parameter value that can be set on a module in the synthesizer.
@@ -19,6 +20,12 @@ pub enum Parameter {
     Voices(usize),
     Volume(f64),
     Waveform(SoundWave),
+    /// Selects the spectral shape of a noise source.
+    NoiseColor(NoiseColor),
+    /// Number of random noise updates per second.
+    Rate(f64),
+    /// Probability of producing a nonzero noise value at each update.
+    Density(f64),
     Gate(bool),
     /// Envelope attack duration in seconds.
     Attack(f64),
@@ -105,6 +112,17 @@ impl Parameter {
             "voices" | "n_voices" => Self::Voices(integer()?),
             "volume" => Self::Volume(number()?),
             "waveform" => Self::Waveform(value.parse().map_err(invalid_value)?),
+            "noise_color" => Self::NoiseColor(value.parse().map_err(invalid_value)?),
+            "rate" => {
+                let rate = number()?;
+                if !RATE_RANGE.contains(&rate) { return Err(invalid_value("an update rate from 0.1 Hz to the sample rate")); }
+                Self::Rate(rate)
+            }
+            "density" => {
+                let density = number()?;
+                if !DENSITY_RANGE.contains(&density) { return Err(invalid_value("a probability in 0..=1")); }
+                Self::Density(density)
+            }
             "gate" => Self::Gate(boolean()?),
             "attack" | "attack_time" => Self::Attack(number()?),
             "decay" | "decay_time" => Self::Decay(number()?),
