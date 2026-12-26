@@ -284,7 +284,7 @@ pub(super) fn voice_message(id: &str, value: ControlValue) -> Result<RtMessage, 
         "filter-cutoff" => ("filter", Frequency(value.number(20.0..=8000.0)?)),
         "filter-resonance" => ("filter", Resonance(value.number(0.1..=10.0)?)),
         "filter-env" => ("filter", Depth(value.number(0.0..=4.0)?)),
-        "envelope-attack" => ("envelope", Attack(value.number(0.0..=2.0)?)),
+        "envelope-attack" => ("envelope", Attack(value.number(0.0..=1.0)?)),
         "envelope-mode" => match value {
             ControlValue::Text(mode) => ("envelope", Parameter::parse_pair("envelope_mode", &mode)
                 .map_err(|_| StatusCode::BAD_REQUEST)?),
@@ -313,7 +313,7 @@ fn sequencer_message(id: &str, value: ControlValue) -> Result<RtMessage, StatusC
     let track = voice_index::<4>(track)?;
     let target = format!("seq-{track}");
     if control == "bpm" {
-        return Ok(RtMessage::new(target, Parameter::Bpm(value.number(20.0..=300.0)?)));
+        return Ok(RtMessage::new(target, Parameter::Bpm(value.number(10.0..=300.0)?)));
     }
 
     let step = control.strip_prefix("step-").ok_or(StatusCode::NOT_FOUND)?;

@@ -11,7 +11,6 @@
     var highestPitch = 8 * 12 + 11;
     // Minimum, maximum, increment, and optional display unit.
     var percent = [0, 1, 0.01, "%"];
-    var time = [0, 2, 0.005, "s"];
     var rate = [0.01, 5, 0.01, "Hz"];
     var ranges = {
         "osc-tune": [-24, 24, 1],
@@ -22,9 +21,9 @@
         "filter-cutoff": [20, 8000, 10],
         "filter-resonance": [0.1, 10, 0.1],
         "filter-env": [0, 4, 0.1],
-        "envelope-attack": time,
-        "envelope-decay-release": time,
-        "bpm": [20, 300, 1],
+        "envelope-attack": [0, 1, 0.005, "s"],
+        "envelope-decay-release": [0, 2, 0.005, "s"],
+        "bpm": [10, 300, 1],
         "beats": [1, 32, 1],
         "octave": [0, 8, 1],
         "pitch": [-12, 12, 1],

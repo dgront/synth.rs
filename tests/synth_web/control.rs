@@ -49,10 +49,11 @@ async fn bpm_changes_the_selected_sequencers_step_timing() {
     sequencer.sample(&inputs, &mut block);
     assert!(matches!(events.try_recv().unwrap().value, Parameter::Frequency(440.0)));
 
-    for bpm in [0.0, 301.0] {
+    for bpm in [9.0, 301.0] {
         let request = Json(number("seq-3-bpm", bpm));
         assert_eq!(send_control(&audio, request.0), Err(StatusCode::BAD_REQUEST));
     }
+    assert!(matches!(quad_rt_message(number("seq-3-bpm", 10.0)).unwrap().value, Parameter::Bpm(10.0)));
     let request = Json(number("seq-3-bpm", 240.0));
     assert_eq!(send_control(&audio, request.0), Ok(StatusCode::NO_CONTENT));
     let command = commands.try_recv().unwrap();
@@ -99,7 +100,8 @@ fn maps_voice_controls_for_all_four_voices() {
         ("filter-cutoff", "850", "filter", "Frequency(850.0)"),
         ("filter-resonance", "1.2", "filter", "Resonance(1.2)"),
         ("filter-env", "0", "filter", "Depth(0.0)"),
-        ("envelope-attack", "0.02", "envelope", "Attack(0.02)"),
+        ("envelope-attack", "0", "envelope", "Attack(0.0)"),
+        ("envelope-attack", "1", "envelope", "Attack(1.0)"),
         ("envelope-mode", r#""ad""#, "envelope", "EnvelopeMode(AD)"),
         ("envelope-mode", r#""ar""#, "envelope", "EnvelopeMode(AR)"),
         ("envelope-mode", r#""AR""#, "envelope", "EnvelopeMode(AR)"),
@@ -198,6 +200,7 @@ fn validates_control_types_and_ranges() {
         ("voice-1-filter-cutoff", "0"),
         ("voice-1-filter-resonance", "-1"),
         ("voice-1-envelope-attack", "-0.1"),
+        ("voice-1-envelope-attack", "1.005"),
         ("voice-1-envelope-mode", r#""invalid""#),
         ("mixer-channel-1", "1.1"),
         ("chorus-depth", r#""0.4""#),
