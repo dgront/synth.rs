@@ -394,13 +394,9 @@
     for (index = 0; index < transport.length; index += 1) {
         transport[index].addEventListener("click", function (event) {
             var button = event.currentTarget;
-            if (button === play || button === pause) {
-                setPressed(play, button === play);
-                setPressed(pause, button === pause);
-                send(button.id, true);
-            } else {
-                send(button.id, byId("preset").value);
-            }
+            play.setAttribute("aria-pressed", button === play ? "true" : "false");
+            pause.setAttribute("aria-pressed", button === pause ? "true" : "false");
+            send(button.id, true);
         }, false);
     }
 }());

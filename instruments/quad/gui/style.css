@@ -20,7 +20,7 @@ h1, h2, h3 { margin: 0; }
 .select-arrow { position: absolute; top: 0; right: 0; pointer-events: none; }
 .transport { position: absolute; top: 11px; left: 661px; white-space: nowrap; font-size: 0; }
 .transport button { width: 79px; height: 31px; margin: 0 8px 0 0; padding: 0; border: 1px solid #60605a; border-radius: 4px; background: #34383a; font-size: 12px; font-weight: bold; }
-.transport .is-on, .switch.is-on { background: #bca16f; color: #242524; }
+.transport button[aria-pressed="false"], .switch.is-on { background: #bca16f; color: #242524; }
 
 /* Knob geometry is shared by the inline SVGs. */
 .parameter { position: absolute; text-align: center; }
@@ -68,7 +68,7 @@ h1, h2, h3 { margin: 0; }
 .filter-resonance { left: 146px; }
 .filter-env { left: 194px; }
 .filter-section { position: absolute; top: 0; left: 94px; width: 149px; height: 91px; }
-.filter-divider { position: absolute; top: 7px; left: 0; width: 1px; height: 49px; background: #4a4e50; }
+.filter-divider { position: absolute; top: 7px; bottom: 7px; left: 0; width: 1px; background: #4a4e50; }
 .filter-type { position: absolute; top: 3px; left: 56px; width: 46px; }
 .filter-type select { display: block; width: 46px; height: 16px; padding: 0 10px 0 4px; font-size: 9px; color: #dcc095; border-radius: 2px; }
 .filter-type .select-arrow { top: 4px; right: 3px; }

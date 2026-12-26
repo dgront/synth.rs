@@ -132,7 +132,9 @@ fn quad_renders_preset_options_and_initial_envelope_modes() {
     let presets = list_presets(std::path::Path::new("instruments/quad")).unwrap();
     let settings = panel_settings(source).unwrap();
     let page = QuadPage { presets: &presets, selected: 0, settings: &settings, paused: false }.render().unwrap();
-    assert!(page.contains(r#"id="transport-play" class="is-on" aria-pressed="true""#));
+    assert!(page.contains(r#"id="transport-play" aria-pressed="true""#));
+    assert!(page.contains(r#"id="transport-pause" aria-pressed="false""#));
+    assert!(!page.contains("transport-save"));
     assert!(page.contains(r#"<option value="0" selected>"#));
     assert!(page.contains("glass_geometry.toml"));
     assert!(page.contains(r#"method="post" action="/preset""#));
@@ -168,7 +170,8 @@ fn quad_lists_toml_files_and_renders_the_selected_patch_settings() {
 
     let settings = panel_settings(&alternate).unwrap();
     let page = QuadPage { presets: &presets, selected: 1, settings: &settings, paused: true }.render().unwrap();
-    assert!(page.contains(r#"id="transport-pause" class="is-on" aria-pressed="true""#));
+    assert!(page.contains(r#"id="transport-play" aria-pressed="false""#));
+    assert!(page.contains(r#"id="transport-pause" aria-pressed="true""#));
     assert!(page.contains(r#"<option value="0">a.toml</option>"#));
     assert!(page.contains(r#"<option value="1" selected>z &#38; alternate.toml</option>"#));
     assert!(!page.contains("ignore.txt"));
