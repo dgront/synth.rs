@@ -511,6 +511,53 @@ kind = "mixer"
 gains = { audio_in_1 = 0.29, audio_in_2 = 0.24, audio_in_3 = 0.15, audio_in_4 = 0.22 }
 ```
 
+## 3. Advanced topics
+
+The [module reference](../modules.md) lists more sources and effects to
+explore. The next two patches use noise to build a percussion voice.
+
+### 3.1 Working with noise
+
+[Download patch_3_1.toml](patch_3_1.toml)
+
+```text
+Noise1 --> Master --> Audio output
+```
+
+A noise module generates random samples. This patch uses pink noise
+and sends it through a VCA to keep the listening level low. Change
+`color` to `"white"` for a brighter sound or `"brown"` for a darker one.
+
+At `rate = 48000.0`, the module updates every sample. Lower the rate to
+hear it hold each value longer. Lower `density` to make some updates
+silent.
+
+### 3.2 Shaping noise into percussion
+
+[Download patch_3_2.toml](patch_3_2.toml)
+
+```text
+Seq ..> Filter1 (base cutoff)
+Seq ..> Env1 (gate)
+
+       +--(frequency)--> Filter1
+Env1 --+
+       +--(gain)-------> VCA
+
+Noise1 --> Filter1 --> VCA --> Audio output
+```
+
+Add a sequencer, an AD envelope and a resonant low-pass filter to turn
+the continuous noise into a percussion pattern. On each step with a
+nonzero gate, the sequencer sets the filter's base cutoff and triggers
+the envelope.
+
+As in patch 1f, the envelope shapes both the filter cutoff and the volume.
+Its output feeds the filter's `frequency` input, so the cutoff rises on
+the attack and falls during decay. The same envelope feeds the VCA's
+`gain` input to shape each hit. Lower the filter's `depth` to hear a
+smaller cutoff sweep with the same amplitude envelope.
+
 
 ## Where to go next
 

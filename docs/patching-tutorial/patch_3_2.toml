@@ -1,0 +1,72 @@
+# Dust Ritual
+# Resonant noise percussion
+# 132 BPM, two bars, 8 steps
+
+[[modules]]
+kind = "noise"
+name = "Noise1"
+color = "pink"
+rate = 48000.0
+density = 1.0
+
+[[modules]]
+kind = "envelope"
+name = "Env1"
+mode = "ad"
+attack_time = 0.008
+decay_time = 0.22
+
+[[modules]]
+kind = "biquad_filter"
+name = "Filter1"
+cutoff = 440.0
+resonance = 4.2
+depth = 1.2
+
+[[modules]]
+kind = "vca"
+name = "VCA"
+gain = 0.35
+
+[[modules]]
+kind = "sequencer"
+name = "Seq"
+bpm = 108.0
+steps_per_beat = 4
+frequency_targets = ["Filter1"]
+gate_targets = ["Env1"]
+
+steps = [
+    { frequency = 450.0,  gate = 0.5 },
+    { frequency = 450.0,  gate = 0.0 },
+    { frequency = 6500.0, gate = 0.5 },
+    { frequency = 2800.0, gate = 0.5 },
+
+    { frequency = 1400.0, gate = 0.5 },
+    { frequency = 3500.0, gate = 0.5 },
+    { frequency = 6500.0, gate = 0.5 },
+    { frequency = 6500.0, gate = 0.0 },
+]
+
+[[connections]]
+module = "Seq"
+output = 0
+
+[[connections]]
+module = "Noise1"
+output = 1
+
+[[connections]]
+module = "Env1"
+output = 2
+
+[[connections]]
+module = "Filter1"
+output = 3
+inputs = { audio_in = 1, frequency = 2 }
+
+[[connections]]
+module = "VCA"
+output = 4
+inputs = { audio_in = 3, gain = 2 }
+
