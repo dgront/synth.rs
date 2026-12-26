@@ -24,6 +24,7 @@ pub(super) struct QuadPage<'a> {
     pub presets: &'a [Preset],
     pub selected: usize,
     pub settings: &'a [PanelSetting],
+    pub paused: bool,
 }
 
 pub(super) struct Preset {
@@ -226,7 +227,18 @@ pub(super) async fn quad_control(
 ) -> Result<StatusCode, StatusCode> {
     let active = state.active.try_lock().map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
     let audio = active.audio.as_ref().ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
-    send_control(&audio.sender, message)
+    playback_control(audio, message)
+}
+
+pub(super) fn playback_control(audio: &AudioPlayback, message: ControlMessage) -> Result<StatusCode, StatusCode> {
+    match message.id.as_str() {
+        "transport-play" | "transport-pause" => {
+            if !matches!(message.value, ControlValue::Boolean(true)) { return Err(StatusCode::BAD_REQUEST); }
+            audio.set_paused(message.id == "transport-pause");
+            Ok(StatusCode::NO_CONTENT)
+        }
+        _ => send_control(&audio.sender, message),
+    }
 }
 
 pub(super) fn send_control(audio: &SyncSender<RtMessage>, message: ControlMessage) -> Result<StatusCode, StatusCode> {
@@ -341,7 +353,8 @@ pub(super) async fn quad_index_html(
     State(state): State<Arc<QuadState>>,
 ) -> Result<impl axum::response::IntoResponse, StatusCode> {
     let active = state.active.try_lock().map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
-    let page = QuadPage { presets: &state.presets, selected: active.selected, settings: &active.settings };
+    let paused = active.audio.as_ref().map(AudioPlayback::is_paused).unwrap_or(true);
+    let page = QuadPage { presets: &state.presets, selected: active.selected, settings: &active.settings, paused };
     let html = page.render().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
     Ok(([(header::CACHE_CONTROL, "no-store")], Html(html)))
 }

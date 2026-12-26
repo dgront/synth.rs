@@ -234,16 +234,30 @@ impl Synthesizer {
 
     /// Plays audio blocks while the caller's predicate is true.
     pub fn run_while(&mut self, keep_running: impl Fn() -> bool) -> AudioResult<()> {
+        self.run_with_pause(keep_running, || false)
+    }
+
+    /// Writes silence while paused without advancing the synthesis pipeline.
+    pub fn run_with_pause(&mut self, keep_running: impl Fn() -> bool, paused: impl Fn() -> bool) -> AudioResult<()> {
         if self.device.is_none() { return Err("Offline synthesizer has no playback device".into()); }
         let mut buffer = [0.0f32; BUFFER_FRAMES * CHANNELS];
 
         while keep_running() {
-            for (frame, &sample) in self.render_block(BUFFER_FRAMES).iter().enumerate() {
-                buffer[frame * CHANNELS..(frame + 1) * CHANNELS].fill(sample);
-            }
+            self.fill_playback_block(&mut buffer, paused());
             self.device.as_mut().unwrap().write(&buffer)?;
         }
         Ok(())
+    }
+
+    fn fill_playback_block(&mut self, buffer: &mut [f32; BUFFER_FRAMES * CHANNELS], paused: bool) {
+        if paused {
+            self.handle_pending_messages();
+            buffer.fill(0.0);
+            return;
+        }
+        for (frame, &sample) in buffer.chunks_exact_mut(CHANNELS).zip(self.render_block(BUFFER_FRAMES)) {
+            frame.fill(sample);
+        }
     }
 
     /// Processes queued messages and renders up to `BUFFER_FRAMES` mono samples.
@@ -251,9 +265,7 @@ impl Synthesizer {
     /// Returns the audio buffer of the highest index, which by convention is the final audio line.
     pub fn render_block(&mut self, frames: usize) -> &[f32] {
         assert!((1..=BUFFER_FRAMES).contains(&frames));
-        while let Ok(message) = self.rx.try_recv() {
-            self.handle_message(message);
-        }
+        self.handle_pending_messages();
 
         for step in &self.pipeline {
             // Borrow this output mutably and its earlier input buffers immutably.
@@ -267,6 +279,12 @@ impl Synthesizer {
         self.frame += frames as u64;
         let final_idx = self.pipeline.last().unwrap().output;
         &self.buffers[final_idx][..frames]
+    }
+
+    fn handle_pending_messages(&mut self) {
+        while let Ok(message) = self.rx.try_recv() {
+            self.handle_message(message);
+        }
     }
 
     fn handle_message(&mut self, message: RtMessage) {
@@ -289,3 +307,7 @@ impl Synthesizer {
         writer.flush()
     }
 }
+
+#[cfg(test)]
+#[path = "../tests/synthesizer/playback.rs"]
+mod playback_tests;

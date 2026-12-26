@@ -84,6 +84,8 @@ cargo run --features web --bin synth_web -- --patch-dir instruments/quad
 
 The server plays Glass Geometry at startup when available, or the first preset by filename. Select a preset and press **LOAD** to start a fresh synthesizer and reload the panel. QUAD controls target the module names in the bundled patches, such as `voice-1-osc` and `seq-1`. Stop the server and playback with Ctrl+C.
 
+Use **PAUSE** to hold playback at its current position and **PLAY** to resume. Knob edits still apply while playback is paused.
+
 Drag knobs and faders vertically to hear changes during the drag. The page sends changed values about every 30 ms and sends the final value on release. Sequencer gate transitions to and from OFF enter the queue immediately.
 
 Each sequencer pitch knob moves up to twelve semitones in either direction from A in the selected octave. Changing the octave transposes all eight slots. A gate of `0%` plays a rest. Turn one detent lower to `OFF` to skip the slot, then turn right to add it back as a rest. STEPS shows the number of enabled slots.

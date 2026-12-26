@@ -389,14 +389,14 @@
     }
 
     var play = byId("transport-play");
-    var stop = byId("transport-stop");
+    var pause = byId("transport-pause");
     var transport = panel.querySelectorAll(".transport button[type=button]");
     for (index = 0; index < transport.length; index += 1) {
         transport[index].addEventListener("click", function (event) {
             var button = event.currentTarget;
-            if (button === play || button === stop) {
+            if (button === play || button === pause) {
                 setPressed(play, button === play);
-                setPressed(stop, button === stop);
+                setPressed(pause, button === pause);
                 send(button.id, true);
             } else {
                 send(button.id, byId("preset").value);

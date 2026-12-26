@@ -25,8 +25,8 @@
                     <div class="transport" aria-label="Preset and playback controls">
                         <button type="submit" id="transport-load">LOAD</button>
                         <button type="button" id="transport-save">SAVE</button>
-                        <button type="button" id="transport-play" aria-pressed="false">PLAY</button>
-                        <button type="button" id="transport-stop" class="is-on" aria-pressed="true">STOP</button>
+                        <button type="button" id="transport-play"{% if !paused %} class="is-on"{% endif %} aria-pressed="{{ !paused }}">PLAY</button>
+                        <button type="button" id="transport-pause"{% if paused %} class="is-on"{% endif %} aria-pressed="{{ paused }}">PAUSE</button>
                     </div>
                 </form>
             </div>

@@ -49,10 +49,19 @@ struct Args {
 struct AudioPlayback {
     sender: SyncSender<RtMessage>,
     stop: Arc<AtomicBool>,
+    paused: Arc<AtomicBool>,
     thread: thread::JoinHandle<()>,
 }
 
 impl AudioPlayback {
+    fn set_paused(&self, paused: bool) {
+        self.paused.store(paused, Ordering::Relaxed);
+    }
+
+    fn is_paused(&self) -> bool {
+        self.paused.load(Ordering::Relaxed)
+    }
+
     fn stop(self) -> io::Result<()> {
         self.stop.store(true, Ordering::Relaxed);
         self.thread.join().map_err(|_| io::Error::other("Audio thread panicked"))
@@ -62,7 +71,9 @@ impl AudioPlayback {
 fn start_audio(patch: String) -> io::Result<AudioPlayback> {
     let (ready, startup) = sync_channel(1);
     let stop = Arc::new(AtomicBool::new(false));
+    let paused = Arc::new(AtomicBool::new(false));
     let thread_stop = stop.clone();
+    let thread_paused = paused.clone();
     let thread = thread::Builder::new().name("synth-audio".into()).spawn(move || {
         let mut synth = match Synthesizer::from_toml_str(&patch) {
             Ok(synth) => synth,
@@ -72,12 +83,14 @@ fn start_audio(patch: String) -> io::Result<AudioPlayback> {
             }
         };
         if ready.send(Ok(synth.sender())).is_err() { return; }
-        if let Err(error) = synth.run_while(|| !thread_stop.load(Ordering::Relaxed)) {
+        if let Err(error) = synth.run_with_pause(
+            || !thread_stop.load(Ordering::Relaxed), || thread_paused.load(Ordering::Relaxed),
+        ) {
             eprintln!("Synth audio stopped: {error}");
         }
     })?;
     let sender = startup.recv().map_err(io::Error::other)??;
-    Ok(AudioPlayback { sender, stop, thread })
+    Ok(AudioPlayback { sender, stop, paused, thread })
 }
 
 #[tokio::main(flavor = "current_thread")]

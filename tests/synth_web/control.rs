@@ -9,7 +9,10 @@ use axum::Json;
 use synth::modules::{modules_from_toml_table, EnvelopeMode, Input, Module, ModuleConfig, Parameter, VCA};
 use synth::Sequencer;
 
-use crate::quad::{list_presets, panel_settings, quad_rt_message, send_control, ControlMessage, ControlValue, QuadPage};
+use crate::quad::{
+    list_presets, panel_settings, playback_control, quad_rt_message, send_control, ControlMessage, ControlValue, QuadPage,
+};
+use crate::AudioPlayback;
 
 fn number(id: &str, value: f64) -> ControlMessage {
     ControlMessage { id: id.into(), value: ControlValue::Number(value) }
@@ -128,7 +131,8 @@ fn quad_renders_preset_options_and_initial_envelope_modes() {
     let configs = modules_from_toml_table(&patch).unwrap();
     let presets = list_presets(std::path::Path::new("instruments/quad")).unwrap();
     let settings = panel_settings(source).unwrap();
-    let page = QuadPage { presets: &presets, selected: 0, settings: &settings }.render().unwrap();
+    let page = QuadPage { presets: &presets, selected: 0, settings: &settings, paused: false }.render().unwrap();
+    assert!(page.contains(r#"id="transport-play" class="is-on" aria-pressed="true""#));
     assert!(page.contains(r#"<option value="0" selected>"#));
     assert!(page.contains("glass_geometry.toml"));
     assert!(page.contains(r#"method="post" action="/preset""#));
@@ -163,7 +167,8 @@ fn quad_lists_toml_files_and_renders_the_selected_patch_settings() {
     fs::remove_dir_all(&directory).unwrap();
 
     let settings = panel_settings(&alternate).unwrap();
-    let page = QuadPage { presets: &presets, selected: 1, settings: &settings }.render().unwrap();
+    let page = QuadPage { presets: &presets, selected: 1, settings: &settings, paused: true }.render().unwrap();
+    assert!(page.contains(r#"id="transport-pause" class="is-on" aria-pressed="true""#));
     assert!(page.contains(r#"<option value="0">a.toml</option>"#));
     assert!(page.contains(r#"<option value="1" selected>z &#38; alternate.toml</option>"#));
     assert!(!page.contains("ignore.txt"));
@@ -217,6 +222,29 @@ fn validates_control_types_and_ranges() {
         let Json(request) = Json::<ControlMessage>::from_bytes(payload.as_bytes()).unwrap();
         assert!(matches!(quad_rt_message(request), Err(StatusCode::BAD_REQUEST)), "{id}");
     }
+}
+
+#[test]
+fn play_and_pause_update_the_same_playback_session() {
+    let (sender, receiver) = sync_channel(1);
+    let audio = AudioPlayback {
+        sender,
+        stop: Default::default(),
+        paused: Default::default(),
+        thread: std::thread::spawn(|| {}),
+    };
+    let request = |id: &str| ControlMessage { id: id.into(), value: ControlValue::Boolean(true) };
+
+    assert_eq!(playback_control(&audio, request("transport-pause")), Ok(StatusCode::NO_CONTENT));
+    assert!(audio.is_paused());
+    assert_eq!(playback_control(&audio, number("transport-play", 1.0)), Err(StatusCode::BAD_REQUEST));
+    assert!(receiver.try_recv().is_err());
+    assert_eq!(playback_control(&audio, number("master-volume", 0.5)), Ok(StatusCode::NO_CONTENT));
+    assert!(matches!(receiver.try_recv().unwrap().value, Parameter::Gain(0.5)));
+    assert_eq!(playback_control(&audio, request("transport-play")), Ok(StatusCode::NO_CONTENT));
+    assert!(!audio.is_paused());
+    assert!(!audio.stop.load(std::sync::atomic::Ordering::Relaxed));
+    audio.stop().unwrap();
 }
 
 #[tokio::test]
