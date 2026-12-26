@@ -1,7 +1,7 @@
 use std::fmt;
 
 use super::noise::{DENSITY_RANGE, RATE_RANGE};
-use super::{module::channel_number, DistortionMode, EnvelopeMode, NoiseColor};
+use super::{module::channel_number, DistortionMode, EnvelopeMode, FilterMode, NoiseColor};
 use crate::sound::SoundWave;
 
 /// Represents a parameter value that can be set on a module in the synthesizer.
@@ -46,6 +46,8 @@ pub enum Parameter {
     /// Linear gain for a numbered mixer jack, starting at 1.
     ChannelGain(usize, f64),
     Resonance(f64),
+    /// Selects the response of a biquad filter.
+    FilterMode(FilterMode),
     Mix(f64),
     /// Input gain applied before distortion.
     Drive(f64),
@@ -134,6 +136,7 @@ impl Parameter {
             "depth" => Self::Depth(number()?),
             "gain" => Self::Gain(number()?),
             "resonance" => Self::Resonance(number()?),
+            "filter_mode" => Self::FilterMode(value.parse().map_err(invalid_value)?),
             "mix" => Self::Mix(number()?),
             "drive" => Self::Drive(number()?),
             "distortion_mode" => Self::DistortionMode(value.parse().map_err(invalid_value)?),

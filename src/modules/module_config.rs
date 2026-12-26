@@ -4,7 +4,7 @@ use toml::{Table, Value};
 
 use super::noise::{DENSITY_RANGE, RATE_RANGE};
 use super::{
-    BiquadFilter, Chorus, Distortion, DistortionMode, Envelope, EnvelopeMode, Freeverb, Input, LFO,
+    BiquadFilter, Chorus, Distortion, DistortionMode, Envelope, EnvelopeMode, FilterMode, Freeverb, Input, LFO,
     LowPassFilter, Mixer, Module, Noise, NoiseColor, Oscillator, RtMessage, UnisonOscillator, VCA,
 };
 use crate::io_utils::{invalid_data, number, read_note, text};
@@ -87,6 +87,7 @@ pub enum ModuleConfig {
     },
     BiquadFilter {
         name: String,
+        mode: FilterMode,
         cutoff: f64,
         resonance: f64,
         depth: f64,
@@ -173,8 +174,8 @@ impl ModuleConfig {
             Self::LowPassFilter { name, cutoff, depth } => {
                 Box::new(LowPassFilter::from_attrs(name, cutoff, depth))
             }
-            Self::BiquadFilter { name, cutoff, resonance, depth } => {
-                Box::new(BiquadFilter::from_attrs(name, cutoff, resonance, depth))
+            Self::BiquadFilter { name, mode, cutoff, resonance, depth } => {
+                Box::new(BiquadFilter::from_attrs(name, cutoff, resonance, depth, mode))
             }
             Self::Sequencer { bpm, steps_per_beat, steps, frequency_targets, gate_targets, name } => {
                 let mut sequencer =
@@ -266,7 +267,12 @@ impl ModuleConfig {
             },
             "biquad_filter" => Self::BiquadFilter {
                 name,
-                cutoff: read_note(table, "note", "frequency")?,
+                mode: if table.contains_key("mode") {
+                    text(table, "mode")?.parse().map_err(|expected| invalid_data(format!("mode must be {expected}")))?
+                } else {
+                    FilterMode::default()
+                },
+                cutoff: read_note(table, "cutoff_note", "cutoff")?,
                 resonance: number(table, "resonance")?,
                 depth: number(table, "depth")?,
             },

@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::str::FromStr;
 use log::info;
 use crate::modules::{Input, Module, Parameter};
 use crate::settings::SAMPLING_RATE;
@@ -129,9 +130,34 @@ impl Module for LowPassFilter {
 }
 
 
+/// Selects the frequency response of a biquad filter.
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+pub enum FilterMode {
+    #[default]
+    LowPass,
+    HighPass,
+    BandPass,
+}
+
+impl FromStr for FilterMode {
+    type Err = &'static str;
+
+    /// Parses the mode name used in patches and control messages.
+    fn from_str(name: &str) -> Result<Self, Self::Err> {
+        match name.to_ascii_lowercase().as_str() {
+            "lowpass" => Ok(Self::LowPass),
+            "highpass" => Ok(Self::HighPass),
+            "bandpass" => Ok(Self::BandPass),
+            _ => Err("lowpass, highpass, or bandpass"),
+        }
+    }
+}
+
+/// Second-order filter with adjustable cutoff, resonance, and modulation depth.
 #[derive(Debug, Clone)]
 pub struct BiquadFilter {
 
+    mode: FilterMode,
     /// Cut-off frequency for this filter
     cutoff: f64,
     /// Resonance value
@@ -150,15 +176,18 @@ pub struct BiquadFilter {
 }
 
 impl BiquadFilter {
-    /// Creates a biquad filter with a 660 Hz cutoff, Q of 1, and modulation depth of 1.
+    /// Creates a low-pass biquad filter with a 660 Hz cutoff, Q of 1, and modulation depth of 1.
     pub fn new(name: impl Into<String>) -> Self {
-        Self::from_attrs(name, 660.0, 1.0, 1.0)
+        Self::from_attrs(name, 660.0, 1.0, 1.0, FilterMode::LowPass)
     }
 
-    /// Creates a biquad filter with the given cutoff in hertz, Q, and modulation depth.
-    pub fn from_attrs(name: impl Into<String>, cutoff: f64, resonance: f64, depth: f64) -> Self {
+    /// Creates a biquad filter with the selected mode and initial settings.
+    pub fn from_attrs(name: impl Into<String>, cutoff: f64, resonance: f64, depth: f64, mode: FilterMode) -> Self {
+
+        let resonance = if resonance.is_finite() && resonance > 0.0 { resonance } else { 1.0 };
         let mut filter = Self {
             name: name.into(),
+            mode,
             cutoff,
             resonance,
             depth,
@@ -189,7 +218,14 @@ impl BiquadFilter {
     }
 
     pub fn set_resonance(&mut self, resonance: f64) {
+        if !resonance.is_finite() || resonance <= 0.0 { return; }
         self.resonance = resonance;
+        self.update_coefficients(self.cutoff, self.resonance);
+    }
+
+    /// Selects the filter response and preserves the current filter state.
+    pub fn set_mode(&mut self, mode: FilterMode) {
+        self.mode = mode;
         self.update_coefficients(self.cutoff, self.resonance);
     }
 
@@ -197,15 +233,29 @@ impl BiquadFilter {
     ///
     /// The ``cutoff`` and resonance ``fields`` of this object are not affected
     fn update_coefficients(&mut self, cutoff: f64, resonance: f64) {
-        let w = 2.0 * std::f64::consts::PI * cutoff / SAMPLING_RATE as f64;
+
+        // Keep the f32 coefficients away from poles on the unit circle at DC and Nyquist.
+        let cutoff = cutoff.clamp(5.0, SAMPLING_RATE / 2.0 - 5.0);
+        let w = 2.0 * std::f64::consts::PI * cutoff / SAMPLING_RATE;
 
         let (sin, cos) = w.sin_cos();
         let alpha = sin / (2.0 * resonance);
         let a0 = 1.0 + alpha;
 
-        self.b0 = ((1.0 - cos) / (2.0 * a0)) as f32;
-        self.b1 = ((1.0 - cos) / a0) as f32;
-        self.b2 = self.b0;
+        let (b0, b1, b2_sign) = match self.mode {
+            FilterMode::LowPass => {
+                let gain = 1.0 - cos;
+                (gain * 0.5, gain, 1.0)
+            }
+            FilterMode::HighPass => {
+                let gain = 1.0 + cos;
+                (gain * 0.5, -gain, 1.0)
+            }
+            FilterMode::BandPass => (alpha, 0.0, -1.0),
+        };
+        self.b0 = (b0 / a0) as f32;
+        self.b1 = (b1 / a0) as f32;
+        self.b2 = self.b0 * b2_sign;
         self.a1 = (-2.0 * cos / a0) as f32;
         self.a2 = ((1.0 - alpha) / a0) as f32;
     }
@@ -240,6 +290,7 @@ impl BiquadFilter {
 impl Module for BiquadFilter {
     fn set_parameter(&mut self, value: Parameter) {
         match value {
+            Parameter::FilterMode(mode) => self.set_mode(mode),
             Parameter::Frequency(frequency) => {
                 self.set_cutoff(frequency);
             }
