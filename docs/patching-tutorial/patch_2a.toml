@@ -1,0 +1,125 @@
+# 2a - Bass and arpeggio
+# Two independently pitched voices, two AD envelopes and two sequencers.
+# Same 108 BPM, four beats per loop.
+
+[[modules]]
+name = "BassSeq"
+kind = "sequencer"
+bpm = 108.0
+steps_per_beat = 1
+frequency_targets = ["BassOsc"]
+gate_targets = ["BassEnv"]
+steps = [
+    { note = "D2", gate = 0.7, is_enabled = true },
+    { note = "A2", gate = 0.55, is_enabled = true },
+    { note = "D3", gate = 0.65, is_enabled = true },
+    { note = "C3", gate = 0.5, is_enabled = true },
+]
+
+[[modules]]
+name = "BassOsc"
+kind = "oscillator"
+frequency = 73.4162
+waveform = "triangle"
+gate = true
+
+[[modules]]
+name = "BassEnv"
+kind = "envelope"
+mode = "ad"
+attack_time = 0.014
+decay_time = 0.38
+
+[[modules]]
+name = "BassVCA"
+kind = "vca"
+gain = 1.0
+
+[[modules]]
+name = "ArpSeq"
+kind = "sequencer"
+bpm = 108.0
+steps_per_beat = 2
+frequency_targets = ["ArpOsc"]
+gate_targets = ["ArpEnv"]
+steps = [
+    { note = "D4", gate = 0.65, is_enabled = true },
+    { note = "A4", gate = 0.55, is_enabled = true },
+    { note = "F4", gate = 0.65, is_enabled = true },
+    { note = "C5", gate = 0.55, is_enabled = true },
+    { note = "G4", gate = 0.6, is_enabled = true },
+    { note = "E4", gate = 0.45, is_enabled = true },
+    { note = "A4", gate = 0.6, is_enabled = true },
+    { note = "D4", gate = 0.0, is_enabled = true },
+]
+
+[[modules]]
+name = "ArpOsc"
+kind = "oscillator"
+frequency = 293.6648
+waveform = "triangle"
+gate = true
+
+[[modules]]
+name = "ArpEnv"
+kind = "envelope"
+mode = "ad"
+attack_time = 0.012
+decay_time = 0.17
+
+[[modules]]
+name = "ArpVCA"
+kind = "vca"
+gain = 1.0
+
+[[modules]]
+name = "Mixer"
+kind = "mixer"
+gains = { audio_in_1 = 0.4, audio_in_2 = 0.32 }
+
+# Processing order: each input refers to an earlier output buffer.
+
+[[connections]]
+module = "BassSeq"
+output = 0
+inputs = {}
+
+[[connections]]
+module = "BassOsc"
+output = 1
+inputs = {}
+
+[[connections]]
+module = "BassEnv"
+output = 2
+inputs = {}
+
+[[connections]]
+module = "BassVCA"
+output = 3
+inputs = { audio_in = 1, gain = 2 }
+
+[[connections]]
+module = "ArpSeq"
+output = 4
+inputs = {}
+
+[[connections]]
+module = "ArpOsc"
+output = 5
+inputs = {}
+
+[[connections]]
+module = "ArpEnv"
+output = 6
+inputs = {}
+
+[[connections]]
+module = "ArpVCA"
+output = 7
+inputs = { audio_in = 5, gain = 6 }
+
+[[connections]]
+module = "Mixer"
+output = 8
+inputs = { audio_in_1 = 3, audio_in_2 = 7 }

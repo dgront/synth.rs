@@ -1,0 +1,18 @@
+# 1b - Three detuned sawtooths
+# Same D3, one played pitch, three internal oscillator voices.
+
+[[modules]]
+name = "Osc"
+kind = "unison_oscillator"
+n_voices = 3
+detune_fraction = 0.12
+frequency = 146.8324
+waveform = "sawtooth"
+gate = true
+
+# Processing order: each input refers to an earlier output buffer.
+
+[[connections]]
+module = "Osc"
+output = 0
+inputs = {}

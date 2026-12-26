@@ -17,7 +17,6 @@ waveform = "triangle"
 name = "Drone"
 kind = "unison_oscillator"
 n_voices = 5
-detune = 0.22
 frequency = 73.4162
 gate = true
 waveform = "sawtooth"

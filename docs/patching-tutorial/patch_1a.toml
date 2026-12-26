@@ -1,0 +1,16 @@
+# 1a - A single sine wave
+# Continuous D3. Start with low playback volume.
+
+[[modules]]
+name = "Osc"
+kind = "oscillator"
+frequency = 146.8324
+waveform = "sine"
+gate = true
+
+# Processing order: each input refers to an earlier output buffer.
+
+[[connections]]
+module = "Osc"
+output = 0
+inputs = {}

@@ -1,0 +1,58 @@
+# 1d - A plucked note
+# Type a note and press "Enter" in the terminal keyboard.
+# The AD envelope starts idle; silence before a note is intentional.
+# A blank line releases the keyboard gate; AD completes its own decay.
+
+[[modules]]
+name = "Osc"
+kind = "unison_oscillator"
+n_voices = 3
+detune_fraction = 0.10
+frequency = 146.8324
+waveform = "sawtooth"
+gate = true
+
+[[modules]]
+name = "Filter"
+kind = "biquad_filter"
+cutoff = 650.0
+resonance = 0.85
+depth = 0.0
+
+[[modules]]
+name = "Env"
+kind = "envelope"
+mode = "ad"
+attack_time = 0.012
+decay_time = 0.5
+
+[[modules]]
+name = "VCA"
+kind = "vca"
+gain = 0.35
+
+# Processing order: each input refers to an earlier output buffer.
+
+[[connections]]
+module = "Osc"
+output = 0
+inputs = {}
+
+[[connections]]
+module = "Env"
+output = 1
+inputs = {}
+
+[[connections]]
+module = "Filter"
+output = 2
+inputs = { audio_in = 0 }
+
+[[connections]]
+module = "VCA"
+output = 3
+inputs = { audio_in = 2, gain = 1 }
+
+[keyboard]
+frequency_targets = ["Osc"]
+gate_targets = ["Env"]

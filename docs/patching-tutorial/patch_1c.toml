@@ -1,0 +1,29 @@
+# 1c - Subtractive synthesis
+# The filter removes high harmonics from the sawtooth sound.
+
+[[modules]]
+name = "Osc"
+kind = "unison_oscillator"
+n_voices = 3
+detune_fraction = 0.12
+frequency = 146.8324
+waveform = "sawtooth"
+gate = true
+
+[[modules]]
+name = "Filter"
+kind = "biquad_filter"
+cutoff = 650.0
+resonance = 0.85
+depth = 0.0
+
+# Processing order: each input refers to an earlier output buffer.
+[[connections]]
+module = "Osc"
+output = 0
+inputs = {}
+
+[[connections]]
+module = "Filter"
+output = 1
+inputs = { audio_in = 0 }

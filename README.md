@@ -40,6 +40,8 @@ Example patches are in [docs/](docs/).
 Press **Ctrl+C** to stop playback.
 
 ### Creating your own patch 
+[The tutorial](docs/patching-tutorial/patching-tutorial.md) shows how to progress from a simple sine wave to a patch with four voices
+
 See the [sound module reference](docs/modules.md) for all implemented modules, their inputs, and their controls.
 
 ### Record a patch offline

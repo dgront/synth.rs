@@ -1,0 +1,362 @@
+# 2c - Four voices - Lanterns
+# Original four-bar D-minor miniature: Dm9 | Bbmaj9 | Gm9 | A7sus4 - A7.
+# Bass: quarter notes; arpeggio: eighth notes; glints: eighth-note triplets.
+# Pad: 27 BPM, one step per beat, i.e. one step per four beats at 108 BPM.
+# All four patterns take about 8.89 seconds.
+
+[[modules]]
+name = "BassSeq"
+kind = "sequencer"
+bpm = 108.0
+steps_per_beat = 1
+frequency_targets = ["BassOsc"]
+gate_targets = ["BassEnv"]
+steps = [
+    { note = "D2", gate = 0.7 },
+    { note = "A2", gate = 0.55 },
+    { note = "D3", gate = 0.65 },
+    { note = "C3", gate = 0.5 },
+
+    { note = "Bb1", gate = 0.7 },
+    { note = "F2", gate = 0.55 },
+    { note = "Bb2", gate = 0.65 },
+    { note = "A2", gate = 0.5 },
+
+    { note = "G2", gate = 0.72 },
+    { note = "D3", gate = 0.55 },
+    { note = "G2", gate = 0.64 },
+    { note = "F2", gate = 0.5 },
+
+    { note = "A2", gate = 0.7 },
+    { note = "E3", gate = 0.55 },
+    { note = "A2", gate = 0.62 },
+    { note = "E2", gate = 0.5 },
+]
+
+[[modules]]
+name = "BassOsc"
+kind = "oscillator"
+frequency = 73.4162
+waveform = "triangle"
+gate = true
+
+[[modules]]
+name = "BassEnv"
+kind = "envelope"
+mode = "ad"
+attack_time = 0.014
+decay_time = 0.38
+
+[[modules]]
+name = "BassVCA"
+kind = "vca"
+gain = 1.0
+
+[[modules]]
+name = "ArpSeq"
+kind = "sequencer"
+bpm = 108.0
+steps_per_beat = 2
+frequency_targets = ["ArpOsc"]
+gate_targets = ["ArpEnv"]
+steps = [
+    { note = "D4", gate = 0.65 },
+    { note = "A4", gate = 0.55 },
+    { note = "F4", gate = 0.65 },
+    { note = "C5", gate = 0.55 },
+    { note = "G4", gate = 0.6 },
+    { note = "E4", gate = 0.45 },
+    { note = "A4", gate = 0.6 },
+    { note = "D4", gate = 0.0 },
+
+    { note = "Bb3", gate = 0.65 },
+    { note = "F4", gate = 0.55 },
+    { note = "D4", gate = 0.62 },
+    { note = "A4", gate = 0.55 },
+    { note = "C5", gate = 0.62 },
+    { note = "F4", gate = 0.45 },
+    { note = "D4", gate = 0.58 },
+    { note = "Bb3", gate = 0.0 },
+
+    { note = "G3", gate = 0.65 },
+    { note = "D4", gate = 0.55 },
+    { note = "Bb3", gate = 0.65 },
+    { note = "F4", gate = 0.55 },
+    { note = "A4", gate = 0.62 },
+    { note = "D4", gate = 0.45 },
+    { note = "Bb3", gate = 0.6 },
+    { note = "G3", gate = 0.0 },
+
+    { note = "A3", gate = 0.65 },
+    { note = "E4", gate = 0.55 },
+    { note = "G4", gate = 0.6 },
+    { note = "D5", gate = 0.52 },
+    { note = "C#5", gate = 0.66 },
+    { note = "E4", gate = 0.45 },
+    { note = "A4", gate = 0.6 },
+    { note = "A3", gate = 0.0 },
+]
+
+[[modules]]
+name = "ArpOsc"
+kind = "unison_oscillator"
+n_voices = 3
+detune_fraction = 0.1
+frequency = 293.6648
+waveform = "sawtooth"
+gate = true
+
+[[modules]]
+name = "ArpEnv"
+kind = "envelope"
+mode = "ad"
+attack_time = 0.012
+decay_time = 0.17
+
+[[modules]]
+name = "ArpFilter"
+kind = "biquad_filter"
+cutoff = 650.0
+resonance = 0.85
+depth = 1.7
+
+[[modules]]
+name = "ArpVCA"
+kind = "vca"
+gain = 1.0
+
+[[modules]]
+name = "GlintSeq"
+kind = "sequencer"
+bpm = 108.0
+steps_per_beat = 3
+frequency_targets = ["GlintOsc"]
+gate_targets = ["GlintEnv"]
+steps = [
+    { note = "A5", gate = 0.55 },
+    { note = "A5", gate = 0.0 },
+    { note = "F5", gate = 0.42 },
+    { note = "A5", gate = 0.0 },
+    { note = "C6", gate = 0.5 },
+    { note = "D6", gate = 0.45 },
+    { note = "A5", gate = 0.0 },
+    { note = "F5", gate = 0.4 },
+    { note = "A5", gate = 0.0 },
+    { note = "E5", gate = 0.48 },
+    { note = "A5", gate = 0.0 },
+    { note = "A5", gate = 0.0 },
+
+    { note = "A5", gate = 0.0 },
+    { note = "D5", gate = 0.45 },
+    { note = "A5", gate = 0.0 },
+    { note = "A5", gate = 0.0 },
+    { note = "F5", gate = 0.45 },
+    { note = "A5", gate = 0.0 },
+    { note = "A5", gate = 0.0 },
+    { note = "A5", gate = 0.0 },
+    { note = "A5", gate = 0.45 },
+    { note = "A5", gate = 0.0 },
+    { note = "F5", gate = 0.45 },
+    { note = "A5", gate = 0.0 },
+
+    { note = "Bb5", gate = 0.55 },
+    { note = "A5", gate = 0.0 },
+    { note = "A5", gate = 0.0 },
+    { note = "G5", gate = 0.45 },
+    { note = "A5", gate = 0.0 },
+    { note = "A5", gate = 0.0 },
+    { note = "A5", gate = 0.0 },
+    { note = "D5", gate = 0.45 },
+    { note = "A5", gate = 0.0 },
+    { note = "A5", gate = 0.0 },
+    { note = "A5", gate = 0.45 },
+    { note = "A5", gate = 0.0 },
+
+    { note = "A5", gate = 0.0 },
+    { note = "E5", gate = 0.45 },
+    { note = "A5", gate = 0.0 },
+    { note = "A5", gate = 0.0 },
+    { note = "G5", gate = 0.45 },
+    { note = "A5", gate = 0.0 },
+    { note = "A5", gate = 0.0 },
+    { note = "C#6", gate = 0.45 },
+    { note = "A5", gate = 0.0 },
+    { note = "A5", gate = 0.0 },
+    { note = "E5", gate = 0.45 },
+    { note = "A5", gate = 0.0 },
+]
+
+[[modules]]
+name = "GlintOsc"
+kind = "oscillator"
+frequency = 880.0
+waveform = "sine"
+gate = true
+
+[[modules]]
+name = "GlintEnv"
+kind = "envelope"
+mode = "ad"
+attack_time = 0.009
+decay_time = 0.095
+
+[[modules]]
+name = "GlintVCA"
+kind = "vca"
+gain = 1.0
+
+[[modules]]
+name = "PadSeq"
+kind = "sequencer"
+bpm = 27.0
+steps_per_beat = 1
+frequency_targets = ["PadOsc"]
+gate_targets = ["PadEnv"]
+steps = [
+    { note = "F3", gate = 0.72 },
+    { note = "D3", gate = 0.72 },
+    { note = "Bb3", gate = 0.72 },
+    { note = "E3", gate = 0.72 },
+]
+
+[[modules]]
+name = "PadOsc"
+kind = "unison_oscillator"
+n_voices = 3
+detune_fraction = 0.08
+frequency = 174.6141
+waveform = "triangle"
+gate = true
+
+[[modules]]
+name = "PadEnv"
+kind = "envelope"
+mode = "adsr"
+attack_time = 0.3
+decay_time = 0.36
+sustain_level = 0.58
+release_time = 0.42
+
+[[modules]]
+name = "PadVCA"
+kind = "vca"
+gain = 1.0
+
+[[modules]]
+name = "Mixer"
+kind = "mixer"
+gains = { audio_in_1 = 0.29, audio_in_2 = 0.24, audio_in_3 = 0.15, audio_in_4 = 0.22 }
+
+[[modules]]
+name = "Reverb"
+kind = "freeverb"
+room_size = 0.86
+damping = 0.48
+mix = 0.28
+
+[[modules]]
+name = "Master"
+kind = "vca"
+gain = 0.75
+
+# Processing order: each input refers to an earlier output buffer.
+
+[[connections]]
+module = "BassSeq"
+output = 0
+inputs = {}
+
+[[connections]]
+module = "BassOsc"
+output = 1
+inputs = {}
+
+[[connections]]
+module = "BassEnv"
+output = 2
+inputs = {}
+
+[[connections]]
+module = "BassVCA"
+output = 3
+inputs = { audio_in = 1, gain = 2 }
+
+[[connections]]
+module = "ArpSeq"
+output = 4
+inputs = {}
+
+[[connections]]
+module = "ArpOsc"
+output = 5
+inputs = {}
+
+[[connections]]
+module = "ArpEnv"
+output = 6
+inputs = {}
+
+[[connections]]
+module = "ArpFilter"
+output = 7
+inputs = { audio_in = 5, frequency = 6 }
+
+[[connections]]
+module = "ArpVCA"
+output = 8
+inputs = { audio_in = 7, gain = 6 }
+
+[[connections]]
+module = "GlintSeq"
+output = 9
+inputs = {}
+
+[[connections]]
+module = "GlintOsc"
+output = 10
+inputs = {}
+
+[[connections]]
+module = "GlintEnv"
+output = 11
+inputs = {}
+
+[[connections]]
+module = "GlintVCA"
+output = 12
+inputs = { audio_in = 10, gain = 11 }
+
+[[connections]]
+module = "PadSeq"
+output = 13
+inputs = {}
+
+[[connections]]
+module = "PadOsc"
+output = 14
+inputs = {}
+
+[[connections]]
+module = "PadEnv"
+output = 15
+inputs = {}
+
+[[connections]]
+module = "PadVCA"
+output = 16
+inputs = { audio_in = 14, gain = 15 }
+
+[[connections]]
+module = "Mixer"
+output = 17
+inputs = { audio_in_1 = 3, audio_in_2 = 8, audio_in_3 = 12, audio_in_4 = 16 }
+
+[[connections]]
+module = "Reverb"
+output = 18
+inputs = { audio_in = 17 }
+
+[[connections]]
+module = "Master"
+output = 19
+inputs = { audio_in = 18 }

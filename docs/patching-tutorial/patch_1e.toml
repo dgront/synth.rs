@@ -1,0 +1,76 @@
+# 1e - A small D-minor riff
+# 108 BPM; two steps per beat; one four-beat loop.
+# The sequencer triggers only the envelope, not the oscillator gate.
+
+[[modules]]
+name = "Seq"
+kind = "sequencer"
+bpm = 108.0
+steps_per_beat = 2
+frequency_targets = ["Osc"]
+gate_targets = ["Env"]
+steps = [
+    { note = "D3", gate = 0.65},
+    { note = "A3", gate = 0.55},
+    { note = "F3", gate = 0.65},
+    { note = "C4", gate = 0.55},
+    { note = "G3", gate = 0.6 },
+    { note = "E3", gate = 0.45},
+    { note = "A3", gate = 0.6 },
+    { note = "D3", gate = 0.0 },
+]
+
+[[modules]]
+name = "Osc"
+kind = "unison_oscillator"
+n_voices = 3
+detune_fraction = 0.1
+frequency = 146.8324
+waveform = "sawtooth"
+gate = true
+
+[[modules]]
+name = "Filter"
+kind = "biquad_filter"
+cutoff = 650.0
+resonance = 1.15
+depth = 0.05
+
+[[modules]]
+name = "Env"
+kind = "envelope"
+mode = "ad"
+attack_time = 0.01
+decay_time = 0.2
+
+[[modules]]
+name = "VCA"
+kind = "vca"
+gain = 0.35
+
+# Processing order: each input refers to an earlier output buffer.
+
+[[connections]]
+module = "Seq"
+output = 0
+inputs = {}
+
+[[connections]]
+module = "Osc"
+output = 1
+inputs = {}
+
+[[connections]]
+module = "Env"
+output = 2
+inputs = {}
+
+[[connections]]
+module = "Filter"
+output = 3
+inputs = { audio_in = 1 }
+
+[[connections]]
+module = "VCA"
+output = 4
+inputs = { audio_in = 3, gain = 2 }
