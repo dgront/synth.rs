@@ -381,10 +381,7 @@
     var selects = panel.querySelectorAll(".filter-type select");
     for (index = 0; index < selects.length; index += 1) {
         var initialType = initialValues[selects[index].id];
-        if (initialType !== undefined) {
-            selects[index].options[0] = new Option(initialType, initialType);
-            selects[index].selectedIndex = 0;
-        }
+        if (initialType !== undefined) { selects[index].value = initialType; }
         selects[index].addEventListener("change", function (event) {
             var select = event.currentTarget;
             send(select.id, select.value);

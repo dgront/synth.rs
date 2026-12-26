@@ -145,12 +145,12 @@ pub(super) fn panel_settings(source: &str) -> io::Result<Vec<PanelSetting>> {
                 add("depth", depth.to_string());
             }
             ModuleConfig::BiquadFilter { mode, cutoff, resonance, depth, .. } => {
-                let label = match mode {
-                    FilterMode::LowPass => "LP12",
-                    FilterMode::HighPass => "HP12",
-                    FilterMode::BandPass => "BP12",
+                let value = match mode {
+                    FilterMode::LowPass => "lowpass",
+                    FilterMode::HighPass => "highpass",
+                    FilterMode::BandPass => "bandpass",
                 };
-                add("type", label.into());
+                add("type", value.into());
                 add("cutoff", cutoff.to_string());
                 add("resonance", resonance.to_string());
                 add("env", depth.to_string());
@@ -281,6 +281,11 @@ pub(super) fn voice_message(id: &str, value: ControlValue) -> Result<RtMessage, 
         },
         "lfo-rate" => ("lfo", Frequency(value.number(0.01..=5.0)?)),
         "lfo-depth" => ("lfo", Depth(value.number(0.0..=0.1)?)),
+        "filter-type" => match value {
+            ControlValue::Text(mode) => ("filter", Parameter::parse_pair("filter_mode", &mode)
+                .map_err(|_| StatusCode::BAD_REQUEST)?),
+            _ => return Err(StatusCode::BAD_REQUEST),
+        },
         "filter-cutoff" => ("filter", Frequency(value.number(20.0..=8000.0)?)),
         "filter-resonance" => ("filter", Resonance(value.number(0.1..=10.0)?)),
         "filter-env" => ("filter", Depth(value.number(0.0..=4.0)?)),

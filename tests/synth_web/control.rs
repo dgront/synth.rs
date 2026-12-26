@@ -97,6 +97,9 @@ fn maps_voice_controls_for_all_four_voices() {
         ("lfo-rate", "0.7", "lfo", "Frequency(0.7)"),
         ("lfo-depth", "0", "lfo", "Depth(0.0)"),
         ("lfo-depth", "0.1", "lfo", "Depth(0.1)"),
+        ("filter-type", r#""lowpass""#, "filter", "FilterMode(LowPass)"),
+        ("filter-type", r#""highpass""#, "filter", "FilterMode(HighPass)"),
+        ("filter-type", r#""bandpass""#, "filter", "FilterMode(BandPass)"),
         ("filter-cutoff", "850", "filter", "Frequency(850.0)"),
         ("filter-resonance", "1.2", "filter", "Resonance(1.2)"),
         ("filter-env", "0", "filter", "Depth(0.0)"),
@@ -150,7 +153,8 @@ fn quad_lists_toml_files_and_renders_the_selected_patch_settings() {
     let directory = std::env::temp_dir().join(format!("quad-presets-{}-{id}", std::process::id()));
     fs::create_dir(&directory).unwrap();
     let source = include_str!("../../instruments/quad/glass_geometry.toml");
-    let alternate = source.replace("name = \"master\"\ngain = 0.7", "name = \"master\"\ngain = 0.23");
+    let alternate = source.replace("name = \"master\"\ngain = 0.7", "name = \"master\"\ngain = 0.23")
+        .replacen("kind = \"biquad_filter\"", "kind = \"biquad_filter\"\nmode = \"highpass\"", 1);
     fs::write(directory.join("z & alternate.toml"), &alternate).unwrap();
     fs::write(directory.join("a.toml"), source).unwrap();
     fs::write(directory.join("ignore.txt"), source).unwrap();
@@ -165,6 +169,8 @@ fn quad_lists_toml_files_and_renders_the_selected_patch_settings() {
     assert!(!page.contains("ignore.txt"));
     assert!(!page.contains("folder.toml"));
     assert!(page.contains(r#"data-preset-id="master-volume" data-value="0.23""#));
+    assert!(page.contains(r#"data-preset-id="voice-1-filter-type" data-value="highpass""#));
+    assert!(page.contains(r#"data-preset-id="voice-2-filter-type" data-value="lowpass""#));
 }
 
 #[test]
@@ -197,6 +203,8 @@ fn validates_control_types_and_ranges() {
         ("voice-1-osc-gate", "1"),
         ("voice-1-osc-waveform", r#""noise""#),
         ("voice-1-lfo-depth", "0.11"),
+        ("voice-1-filter-type", r#""invalid""#),
+        ("voice-1-filter-type", "1"),
         ("voice-1-filter-cutoff", "0"),
         ("voice-1-filter-resonance", "-1"),
         ("voice-1-envelope-attack", "-0.1"),
