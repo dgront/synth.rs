@@ -223,24 +223,32 @@ impl Synthesizer {
     }
 
     pub fn run(&mut self) -> AudioResult<()> {
-
         if self.device.is_none() {
             return Err("Offline synthesizer has no playback device".into());
         }
         if let Some(mut keyboard) = self.keyboard.take() {
             std::thread::spawn(move || keyboard.run());
         }
+        self.run_while(|| true)
+    }
+
+    /// Plays audio blocks while the caller's predicate is true.
+    pub fn run_while(&mut self, keep_running: impl Fn() -> bool) -> AudioResult<()> {
+        if self.device.is_none() { return Err("Offline synthesizer has no playback device".into()); }
         let mut buffer = [0.0f32; BUFFER_FRAMES * CHANNELS];
 
-        loop {
+        while keep_running() {
             for (frame, &sample) in self.render_block(BUFFER_FRAMES).iter().enumerate() {
                 buffer[frame * CHANNELS..(frame + 1) * CHANNELS].fill(sample);
             }
             self.device.as_mut().unwrap().write(&buffer)?;
         }
+        Ok(())
     }
 
     /// Processes queued messages and renders up to `BUFFER_FRAMES` mono samples.
+    ///
+    /// Returns the audio buffer of the highest index, which by convention is the final audio line.
     pub fn render_block(&mut self, frames: usize) -> &[f32] {
         assert!((1..=BUFFER_FRAMES).contains(&frames));
         while let Ok(message) = self.rx.try_recv() {

@@ -13,16 +13,28 @@
             <div class="instrument-header" role="banner">
                 <h1 class="instrument-title">QUAD</h1>
                 <span class="instrument-subtitle">POLYRHYTHMIC SYNTHESIZER</span>
-                <div class="preset select-shell">
-                    <select id="preset" aria-label="Preset"><option selected>Glass Geometry</option></select>
-                    <svg class="select-arrow" width="27" height="30" viewBox="0 0 27 30" aria-hidden="true"><path d="M8 12l5 5 5-5" fill="none" stroke="#b6bcbe"/></svg>
-                </div>
-                <div class="transport" aria-label="Preset and playback controls">
-                    <button type="button" id="transport-load">LOAD</button>
-                    <button type="button" id="transport-save">SAVE</button>
-                    <button type="button" id="transport-play" aria-pressed="false">PLAY</button>
-                    <button type="button" id="transport-stop" class="is-on" aria-pressed="true">STOP</button>
-                </div>
+                <form id="preset-form" method="post" action="/preset">
+                    <div class="preset select-shell">
+                        <select id="preset" name="preset" aria-label="Preset">
+                            {% for preset in presets %}
+                            <option value="{{ loop.index0 }}"{% if loop.index0 == selected %} selected{% endif %}>{{ preset.filename }}</option>
+                            {% endfor %}
+                        </select>
+                        <svg class="select-arrow" width="27" height="30" viewBox="0 0 27 30" aria-hidden="true"><path d="M8 12l5 5 5-5" fill="none" stroke="#b6bcbe"/></svg>
+                    </div>
+                    <div class="transport" aria-label="Preset and playback controls">
+                        <button type="submit" id="transport-load">LOAD</button>
+                        <button type="button" id="transport-save">SAVE</button>
+                        <button type="button" id="transport-play" aria-pressed="false">PLAY</button>
+                        <button type="button" id="transport-stop" class="is-on" aria-pressed="true">STOP</button>
+                    </div>
+                </form>
+            </div>
+
+            <div style="display: none">
+                {% for setting in settings %}
+                <span data-preset-id="{{ setting.id }}" data-value="{{ setting.value }}"></span>
+                {% endfor %}
             </div>
 
             <div class="voice voice-1" id="voice-1" role="group" aria-label="Voice 1">

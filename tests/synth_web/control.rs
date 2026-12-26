@@ -1,13 +1,15 @@
 use std::collections::HashMap;
+use std::fs;
 use std::sync::mpsc::sync_channel;
+use std::time::{SystemTime, UNIX_EPOCH};
 
-use axum::extract::State;
+use askama::Template;
 use axum::http::StatusCode;
 use axum::Json;
 use synth::modules::{modules_from_toml_table, EnvelopeMode, Input, Module, ModuleConfig, Parameter, VCA};
 use synth::Sequencer;
 
-use crate::quad::{quad_control, quad_index_html, quad_rt_message, ControlMessage, ControlValue};
+use crate::quad::{list_presets, panel_settings, quad_rt_message, send_control, ControlMessage, ControlValue, QuadPage};
 
 fn number(id: &str, value: f64) -> ControlMessage {
     ControlMessage { id: id.into(), value: ControlValue::Number(value) }
@@ -49,10 +51,10 @@ async fn bpm_changes_the_selected_sequencers_step_timing() {
 
     for bpm in [0.0, 301.0] {
         let request = Json(number("seq-3-bpm", bpm));
-        assert_eq!(quad_control(State(audio.clone()), request).await, Err(StatusCode::BAD_REQUEST));
+        assert_eq!(send_control(&audio, request.0), Err(StatusCode::BAD_REQUEST));
     }
     let request = Json(number("seq-3-bpm", 240.0));
-    assert_eq!(quad_control(State(audio), request).await, Ok(StatusCode::NO_CONTENT));
+    assert_eq!(send_control(&audio, request.0), Ok(StatusCode::NO_CONTENT));
     let command = commands.try_recv().unwrap();
     assert_eq!(command.receiver_module, sequencer.name());
     sequencer.set_parameter(command.value);
@@ -69,7 +71,7 @@ async fn queues_sequencer_pitch_gate_and_enabled_edits() {
     for (field, value) in [("pitch", "440"), ("gate", "0"), ("enable", "false")] {
         let payload = format!(r#"{{"id":"seq-4-step-8-{field}","value":{value}}}"#);
         let request = Json::<ControlMessage>::from_bytes(payload.as_bytes()).unwrap();
-        assert_eq!(quad_control(State(sender.clone()), request).await, Ok(StatusCode::NO_CONTENT));
+        assert_eq!(send_control(&sender, request.0), Ok(StatusCode::NO_CONTENT));
         let message = receiver.try_recv().unwrap();
         assert_eq!(message.receiver_module, "seq-4");
         assert!(matches!(
@@ -81,7 +83,7 @@ async fn queues_sequencer_pitch_gate_and_enabled_edits() {
     }
 
     let invalid = Json(number("seq-4-step-8-gate", -0.05));
-    assert_eq!(quad_control(State(sender), invalid).await, Err(StatusCode::BAD_REQUEST));
+    assert_eq!(send_control(&sender, invalid.0), Err(StatusCode::BAD_REQUEST));
 }
 
 #[test]
@@ -114,11 +116,17 @@ fn maps_voice_controls_for_all_four_voices() {
     }
 }
 
-#[tokio::test]
-async fn quad_starts_with_the_envelope_modes_selected_in_the_gui() {
-    let patch = include_str!("../../instruments/quad/glass_geometry.toml").parse().unwrap();
+#[test]
+fn quad_renders_preset_options_and_initial_envelope_modes() {
+    let source = include_str!("../../instruments/quad/glass_geometry.toml");
+    let patch = source.parse().unwrap();
     let configs = modules_from_toml_table(&patch).unwrap();
-    let axum::response::Html(page) = quad_index_html().await.unwrap();
+    let presets = list_presets(std::path::Path::new("instruments/quad")).unwrap();
+    let settings = panel_settings(source).unwrap();
+    let page = QuadPage { presets: &presets, selected: 0, settings: &settings }.render().unwrap();
+    assert!(page.contains(r#"<option value="0" selected>"#));
+    assert!(page.contains("glass_geometry.toml"));
+    assert!(page.contains(r#"method="post" action="/preset""#));
     let voices = [
         (1, EnvelopeMode::AD, "ad"),
         (2, EnvelopeMode::AR, "ar"),
@@ -129,9 +137,32 @@ async fn quad_starts_with_the_envelope_modes_selected_in_the_gui() {
         let name = format!("voice-{index}-envelope");
         let config = configs.iter().find(|config| config.name() == name).unwrap();
         assert!(matches!(config, ModuleConfig::Envelope { mode: configured, .. } if *configured == mode));
-        let id = format!("id=\"{name}-{choice}\"");
-        assert!(page.lines().any(|line| line.contains(&id) && line.contains(" checked")));
+        let value = format!("data-preset-id=\"{name}-mode\" data-value=\"{choice}\"");
+        assert!(page.contains(&value));
     }
+}
+
+#[test]
+fn quad_lists_toml_files_and_renders_the_selected_patch_settings() {
+    let id = SystemTime::now().duration_since(UNIX_EPOCH).unwrap().as_nanos();
+    let directory = std::env::temp_dir().join(format!("quad-presets-{}-{id}", std::process::id()));
+    fs::create_dir(&directory).unwrap();
+    let source = include_str!("../../instruments/quad/glass_geometry.toml");
+    let alternate = source.replace("name = \"master\"\ngain = 0.7", "name = \"master\"\ngain = 0.23");
+    fs::write(directory.join("z & alternate.toml"), &alternate).unwrap();
+    fs::write(directory.join("a.toml"), source).unwrap();
+    fs::write(directory.join("ignore.txt"), source).unwrap();
+    fs::create_dir(directory.join("folder.toml")).unwrap();
+    let presets = list_presets(&directory).unwrap();
+    fs::remove_dir_all(&directory).unwrap();
+
+    let settings = panel_settings(&alternate).unwrap();
+    let page = QuadPage { presets: &presets, selected: 1, settings: &settings }.render().unwrap();
+    assert!(page.contains(r#"<option value="0">a.toml</option>"#));
+    assert!(page.contains(r#"<option value="1" selected>z &#38; alternate.toml</option>"#));
+    assert!(!page.contains("ignore.txt"));
+    assert!(!page.contains("folder.toml"));
+    assert!(page.contains(r#"data-preset-id="master-volume" data-value="0.23""#));
 }
 
 #[test]
@@ -181,7 +212,7 @@ fn validates_control_types_and_ranges() {
 async fn queues_voice_changes_directly() {
     let (sender, receiver) = sync_channel(1);
     let request = Json(number("voice-4-filter-cutoff", 1500.0));
-    assert_eq!(quad_control(State(sender), request).await, Ok(StatusCode::NO_CONTENT));
+    assert_eq!(send_control(&sender, request.0), Ok(StatusCode::NO_CONTENT));
     let message = receiver.try_recv().unwrap();
     assert_eq!(message.receiver_module, "voice-4-filter");
     assert!(matches!(message.value, Parameter::Frequency(1500.0)));
@@ -197,7 +228,7 @@ async fn master_volume_can_mute_and_restore_audio() {
 
     for gain in [0.0, 0.5] {
         let request = number("master-volume", gain);
-        assert_eq!(quad_control(State(sender.clone()), Json(request)).await, Ok(StatusCode::NO_CONTENT));
+        assert_eq!(send_control(&sender, request), Ok(StatusCode::NO_CONTENT));
         let message = receiver.try_recv().unwrap();
         assert_eq!(message.receiver_module, master.name());
         master.set_parameter(message.value);
@@ -210,7 +241,7 @@ async fn master_volume_can_mute_and_restore_audio() {
 async fn reports_an_unavailable_audio_queue() {
     let (sender, receiver) = sync_channel(0);
     let request = || Json(number("master-volume", 0.5));
-    assert_eq!(quad_control(State(sender.clone()), request()).await, Err(StatusCode::SERVICE_UNAVAILABLE));
+    assert_eq!(send_control(&sender, request().0), Err(StatusCode::SERVICE_UNAVAILABLE));
     drop(receiver);
-    assert_eq!(quad_control(State(sender), request()).await, Err(StatusCode::SERVICE_UNAVAILABLE));
+    assert_eq!(send_control(&sender, request().0), Err(StatusCode::SERVICE_UNAVAILABLE));
 }

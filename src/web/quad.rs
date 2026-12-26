@@ -1,19 +1,191 @@
 //! This module implements the web interface for the Quad synthesizer.
 //!
 
+use std::{fs, io};
 use std::ops::RangeInclusive;
+use std::path::{Path, PathBuf};
 use std::sync::mpsc::SyncSender;
+use std::sync::{Arc, Mutex};
 use askama::Template;
 use axum::extract::State;
 use axum::http::{header, StatusCode};
 use axum::Json;
-use axum::response::Html;
+use axum::response::{Html, Redirect};
 use serde::Deserialize;
-use synth::modules::{Parameter, RtMessage};
+use synth::modules::{modules_from_toml_table, EnvelopeMode, FilterMode, ModuleConfig, Parameter, RtMessage};
+use synth::Synthesizer;
+use toml::{Table, Value};
+
+use crate::{start_audio, AudioPlayback};
 
 #[derive(Template)]
 #[template(path = "quad/gui/index.html")]
-struct QuadPage;
+pub(super) struct QuadPage<'a> {
+    pub presets: &'a [Preset],
+    pub selected: usize,
+    pub settings: &'a [PanelSetting],
+}
+
+pub(super) struct Preset {
+    filename: String,
+    path: PathBuf,
+}
+
+pub(super) struct PanelSetting {
+    id: String,
+    value: String,
+}
+
+pub(super) struct QuadState {
+    presets: Vec<Preset>,
+    active: Mutex<ActivePreset>,
+}
+
+struct ActivePreset {
+    selected: usize,
+    settings: Vec<PanelSetting>,
+    audio: Option<AudioPlayback>,
+}
+
+impl QuadState {
+    pub(super) fn new(directory: &Path) -> io::Result<Self> {
+        let presets = list_presets(directory)?;
+        let selected = presets.iter().position(|preset| preset.filename == "glass_geometry.toml").unwrap_or(0);
+        let (source, settings) = presets[selected].read()?;
+        let audio = start_audio(source)?;
+        Ok(Self { presets, active: Mutex::new(ActivePreset { selected, settings, audio: Some(audio) }) })
+    }
+
+    fn select(&self, selected: usize) -> io::Result<()> {
+        let (source, settings) = self.presets[selected].read()?;
+        // Check the graph before stopping the current patch or touching its audio device.
+        Synthesizer::from_toml_str_offline(&source).map_err(|error| {
+            io::Error::new(io::ErrorKind::InvalidData, error.to_string())
+        })?;
+
+        let mut active = self.active.lock().map_err(|_| io::Error::other("Preset state unavailable"))?;
+        if let Some(audio) = active.audio.take() {
+            audio.stop()?;
+        }
+        active.audio = Some(start_audio(source)?);
+        active.selected = selected;
+        active.settings = settings;
+        Ok(())
+    }
+}
+
+pub(super) fn list_presets(directory: &Path) -> io::Result<Vec<Preset>> {
+    let mut presets = Vec::new();
+    for entry in fs::read_dir(directory)? {
+        let path = entry?.path();
+        if path.extension().and_then(|ext| ext.to_str()) != Some("toml") || !path.is_file() { continue; }
+        let filename = path.file_name().unwrap().to_string_lossy().into_owned();
+        presets.push(Preset { filename, path });
+    }
+    if presets.is_empty() {
+        return Err(io::Error::new(io::ErrorKind::NotFound, format!("No TOML presets in {}", directory.display())));
+    }
+    presets.sort_by(|left, right| left.filename.cmp(&right.filename));
+    Ok(presets)
+}
+
+impl Preset {
+    fn read(&self) -> io::Result<(String, Vec<PanelSetting>)> {
+        let source = fs::read_to_string(&self.path)?;
+        let settings = panel_settings(&source)?;
+        Ok((source, settings))
+    }
+}
+
+/// Resolves patch values to the fixed QUAD control IDs.
+pub(super) fn panel_settings(source: &str) -> io::Result<Vec<PanelSetting>> {
+    let patch = source.parse::<Table>().map_err(|error| io::Error::new(io::ErrorKind::InvalidData, error))?;
+    let modules = modules_from_toml_table(&patch)?;
+    let sections = patch["modules"].as_array().unwrap();
+    let mut settings = Vec::new();
+    for (module, section) in modules.iter().zip(sections) {
+        let name = module.name();
+        let mut add = |suffix: &str, value: String| settings.push(PanelSetting { id: format!("{name}-{suffix}"), value });
+        match module {
+            ModuleConfig::Sequencer { bpm, steps_per_beat, steps, .. } => {
+                let track = name.strip_prefix("seq-").and_then(|index| voice_index::<4>(index).ok());
+                let Some(track) = track else { continue; };
+                let octave = section.get("octave").and_then(Value::as_integer).filter(|n| (0..=8).contains(n))
+                    .unwrap_or([4, 3, 2, 4][track - 1]);
+                let active_steps = steps.iter().take(8).filter(|step| step.is_enabled).count();
+                add("octave", octave.to_string());
+                add("bpm", bpm.to_string());
+                add("beats", active_steps.div_ceil(*steps_per_beat).max(1).to_string());
+                for index in 0..8 {
+                    let step = steps.get(index);
+                    let center = 12 * octave + 9;
+                    let pitch = step.filter(|step| step.frequency > 0.0).map_or(center, |step| {
+                        (57.0 + 12.0 * (step.frequency / 440.0).log2()).round().clamp(0.0, 107.0) as i64
+                    });
+                    let gate = step.filter(|step| step.is_enabled).map_or(-0.05, |step| step.gate);
+                    add(&format!("step-{}-pitch", index + 1), (pitch - center).to_string());
+                    add(&format!("step-{}-gate", index + 1), gate.to_string());
+                }
+            }
+            ModuleConfig::UnisonOscillator { n_voices, detune_fraction, waveform, gate, .. } => {
+                add("voices", n_voices.to_string());
+                add("detune", detune_fraction.to_string());
+                add("waveform", format!("{waveform:?}").to_ascii_lowercase());
+                add("gate", gate.to_string());
+            }
+            ModuleConfig::Oscillator { frequency_ratio, waveform, gate, .. } => {
+                add("tune", frequency_ratio.to_string());
+                add("voices", "1".into());
+                add("detune", "0".into());
+                add("waveform", format!("{waveform:?}").to_ascii_lowercase());
+                add("gate", gate.to_string());
+            }
+            ModuleConfig::LFO { frequency, depth, .. } => {
+                add("rate", frequency.to_string());
+                add("depth", depth.to_string());
+            }
+            ModuleConfig::BiquadFilter { mode, cutoff, resonance, depth, .. } => {
+                let label = match mode {
+                    FilterMode::LowPass => "LP12",
+                    FilterMode::HighPass => "HP12",
+                    FilterMode::BandPass => "BP12",
+                };
+                add("type", label.into());
+                add("cutoff", cutoff.to_string());
+                add("resonance", resonance.to_string());
+                add("env", depth.to_string());
+            }
+            ModuleConfig::Envelope { mode, attack_time, decay_time, release_time, .. } => {
+                let (choice, tail) = match mode {
+                    EnvelopeMode::AD => ("ad", decay_time),
+                    EnvelopeMode::AR => ("ar", release_time),
+                    _ => continue,
+                };
+                add("mode", choice.into());
+                add("attack", attack_time.to_string());
+                add("decay-release", tail.to_string());
+            }
+            ModuleConfig::Mixer { gains, .. } if name == "mixer" => {
+                for channel in 1..=4 {
+                    add(&format!("channel-{channel}"), gains.get(&channel).copied().unwrap_or(1.0).to_string());
+                }
+            }
+            ModuleConfig::Chorus { frequency, depth, mix, .. } => {
+                add("rate", frequency.to_string());
+                add("depth", depth.to_string());
+                add("mix", mix.to_string());
+            }
+            ModuleConfig::Freeverb { room_size, damping, mix, .. } => {
+                add("room", room_size.to_string());
+                add("damping", damping.to_string());
+                add("mix", mix.to_string());
+            }
+            ModuleConfig::VCA { gain, .. } if name == "master" => add("volume", gain.to_string()),
+            _ => {}
+        }
+    }
+    Ok(settings)
+}
 
 /// Represents a control message received from the Quad web interface
 #[derive(Deserialize)]
@@ -49,7 +221,15 @@ impl ControlValue {
     }
 }
 
-pub(super) async fn quad_control(State(audio): State<SyncSender<RtMessage>>, Json(message): Json<ControlMessage>) -> Result<StatusCode, StatusCode> {
+pub(super) async fn quad_control(
+    State(state): State<Arc<QuadState>>, Json(message): Json<ControlMessage>,
+) -> Result<StatusCode, StatusCode> {
+    let active = state.active.try_lock().map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
+    let audio = active.audio.as_ref().ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
+    send_control(&audio.sender, message)
+}
+
+pub(super) fn send_control(audio: &SyncSender<RtMessage>, message: ControlMessage) -> Result<StatusCode, StatusCode> {
     let message = quad_rt_message(message)?;
     audio.try_send(message).map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
     Ok(StatusCode::NO_CONTENT)
@@ -151,10 +331,36 @@ fn sequencer_message(id: &str, value: ControlValue) -> Result<RtMessage, StatusC
     Ok(RtMessage::new(target, parameter))
 }
 
-/// Serves the HTML page for the Quad synthesizer interface.
-pub(super) async fn quad_index_html() -> Result<Html<String>, StatusCode> {
-    let page = QuadPage.render().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
-    Ok(Html(page))
+/// Serves the panel with the selected preset's initial settings.
+pub(super) async fn quad_index_html(
+    State(state): State<Arc<QuadState>>,
+) -> Result<impl axum::response::IntoResponse, StatusCode> {
+    let active = state.active.try_lock().map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
+    let page = QuadPage { presets: &state.presets, selected: active.selected, settings: &active.settings };
+    let html = page.render().map_err(|_| StatusCode::INTERNAL_SERVER_ERROR)?;
+    Ok(([(header::CACHE_CONTROL, "no-store")], Html(html)))
+}
+
+/// Restarts audio with a preset from the startup list and reloads the panel.
+pub(super) async fn quad_load_preset(
+    State(state): State<Arc<QuadState>>, body: String,
+) -> Result<Redirect, (StatusCode, String)> {
+    // The form submits only a numeric index, so no filename decoding is needed.
+    let selected = body.strip_prefix("preset=").and_then(|value| value.parse::<usize>().ok())
+        .filter(|&index| index < state.presets.len())
+        .ok_or_else(|| (StatusCode::BAD_REQUEST, "Unknown QUAD preset".into()))?;
+
+    tokio::task::spawn_blocking(move || state.select(selected)).await
+        .map_err(|error| (StatusCode::INTERNAL_SERVER_ERROR, error.to_string()))?
+        .map_err(|error| {
+            let status = if error.kind() == io::ErrorKind::InvalidData {
+                StatusCode::BAD_REQUEST
+            } else {
+                StatusCode::SERVICE_UNAVAILABLE
+            };
+            (status, error.to_string())
+        })?;
+    Ok(Redirect::to("/"))
 }
 
 /// Serves the CSS stylesheet for the Quad synthesizer interface.

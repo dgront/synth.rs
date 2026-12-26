@@ -76,7 +76,13 @@ On a device on the same network, open the host's LAN IP and port in Safari, for 
 
 The instrument and port default to `quad` and `8080`.
 
-Starting `synth_web` plays Glass Geometry through the host's audio output. Stop the server and playback with Ctrl+C.
+The server lists TOML presets from `instruments/quad/`. Use `--patch-dir` to choose another folder.
+
+```sh
+cargo run --features web --bin synth_web -- --patch-dir instruments/quad
+```
+
+The server plays Glass Geometry at startup when available, or the first preset by filename. Select a preset and press **LOAD** to start a fresh synthesizer and reload the panel. QUAD controls target the module names in the bundled patches, such as `voice-1-osc` and `seq-1`. Stop the server and playback with Ctrl+C.
 
 Drag knobs and faders vertically to hear changes during the drag. The page sends changed values about every 30 ms and sends the final value on release. Sequencer gate transitions to and from OFF enter the queue immediately.
 

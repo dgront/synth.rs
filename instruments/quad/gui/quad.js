@@ -4,6 +4,7 @@
     var panel = document.getElementById("quad");
     var drag = null;
     var pending = [];
+    var loadingPreset = false;
     var dragInterval = 30;
     var notes = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
     var gateOff = -0.05;
@@ -38,6 +39,7 @@
         "master-volume": percent
     };
     var controls = {};
+    var initialValues = {};
 
     function byId(id) {
         return document.getElementById(id);
@@ -49,7 +51,7 @@
     }
 
     function send(id, value, replace) {
-        if (window.location.protocol === "file:") { return; }
+        if (loadingPreset || window.location.protocol === "file:") { return; }
         // Only replace the last unsent value so other messages keep their order.
         var last = pending.length - 1;
         if (replace && last > 0 && pending[last].id === id) {
@@ -102,15 +104,18 @@
                 send(id, control.value, true);
                 if (previous === gateOff) { send(enable, true); }
             }
-            var seq = sequenceId(control);
-            var count = 0;
-            for (var index = 1; index <= 8; index += 1) {
-                if (controls[seq + "-step-" + index + "-gate"].value !== gateOff) { count += 1; }
-            }
-            byId(seq + "-steps-value").textContent = count;
+            paintStepCount(sequenceId(control));
         } else {
             send(id, control.value, true);
         }
+    }
+
+    function paintStepCount(seq) {
+        var count = 0;
+        for (var index = 1; index <= 8; index += 1) {
+            if (controls[seq + "-step-" + index + "-gate"].value !== gateOff) { count += 1; }
+        }
+        byId(seq + "-steps-value").textContent = count;
     }
 
     function displayValue(control) {
@@ -129,6 +134,7 @@
         var element = control.element;
         var value = control.value;
         var position = (value - control.range[0]) / (control.range[1] - control.range[0]);
+        position = Math.max(0, Math.min(1, position));
         var text = displayValue(control);
         if (control.label) { control.label.textContent = text; }
         if (control.pointer) {
@@ -277,7 +283,7 @@
             element: element,
             kind: kind,
             range: range,
-            value: Number(element.getAttribute("data-value")),
+            value: Number(initialValues[element.id] === undefined ? element.getAttribute("data-value") : initialValues[element.id]),
             label: byId(element.id + "-value"),
             pointer: element.querySelector(".knob-indicator"),
             thumb: element.querySelector(".fader-thumb")
@@ -314,10 +320,29 @@
         setClass(button, "is-on", on);
     }
 
-    var elements = panel.querySelectorAll("[data-control]");
+    function paintOscillatorGate(gate, on) {
+        var channel = gate.id.split("-")[1];
+        setPressed(gate, on);
+        gate.textContent = on ? "ON" : "OFF";
+        setClass(byId("voice-" + channel), "is-inactive", !on);
+        setClass(byId("mixer-channel-" + channel).parentNode, "is-inactive", !on);
+    }
+
+    var presetSettings = panel.querySelectorAll("[data-preset-id]");
     var index;
+    for (index = 0; index < presetSettings.length; index += 1) {
+        var setting = presetSettings[index];
+        initialValues[setting.getAttribute("data-preset-id")] = setting.getAttribute("data-value");
+    }
+    var elements = panel.querySelectorAll("[data-control]");
     for (index = 0; index < elements.length; index += 1) { initControl(elements[index]); }
     for (index = 0; index < elements.length; index += 1) { paint(controls[elements[index].id]); }
+    for (index = 1; index <= 4; index += 1) { paintStepCount("seq-" + index); }
+
+    byId("preset-form").addEventListener("submit", function () {
+        loadingPreset = true;
+        pending.splice(1);
+    }, false);
 
     panel.addEventListener("touchmove", moveDrag, false);
     panel.addEventListener("touchend", finishDrag, false);
@@ -330,20 +355,20 @@
 
     var gates = panel.querySelectorAll(".osc-gate button");
     for (index = 0; index < gates.length; index += 1) {
+        var initialGate = initialValues[gates[index].id];
+        if (initialGate !== undefined) { paintOscillatorGate(gates[index], initialGate === "true"); }
         gates[index].addEventListener("click", function (event) {
             var gate = event.currentTarget;
             var on = gate.getAttribute("aria-pressed") !== "true";
-            var channel = gate.id.split("-")[1];
-            setPressed(gate, on);
-            gate.textContent = on ? "ON" : "OFF";
-            setClass(byId("voice-" + channel), "is-inactive", !on);
-            setClass(byId("mixer-channel-" + channel).parentNode, "is-inactive", !on);
+            paintOscillatorGate(gate, on);
             send(gate.id, on);
         }, false);
     }
 
     var choices = panel.querySelectorAll(".waveform input[type=radio], .envelope-mode input[type=radio]");
     for (index = 0; index < choices.length; index += 1) {
+        var initialChoice = initialValues[choices[index].parentNode.id];
+        if (initialChoice !== undefined) { choices[index].checked = choices[index].value === initialChoice; }
         choices[index].addEventListener("change", function (event) {
             var option = event.currentTarget;
             if (!option.checked) { return; }
@@ -354,8 +379,13 @@
         }, false);
     }
 
-    var selects = panel.querySelectorAll(".select-shell select");
+    var selects = panel.querySelectorAll(".filter-type select");
     for (index = 0; index < selects.length; index += 1) {
+        var initialType = initialValues[selects[index].id];
+        if (initialType !== undefined) {
+            selects[index].options[0] = new Option(initialType, initialType);
+            selects[index].selectedIndex = 0;
+        }
         selects[index].addEventListener("change", function (event) {
             var select = event.currentTarget;
             send(select.id, select.value);
@@ -364,7 +394,7 @@
 
     var play = byId("transport-play");
     var stop = byId("transport-stop");
-    var transport = panel.querySelectorAll(".transport button");
+    var transport = panel.querySelectorAll(".transport button[type=button]");
     for (index = 0; index < transport.length; index += 1) {
         transport[index].addEventListener("click", function (event) {
             var button = event.currentTarget;
