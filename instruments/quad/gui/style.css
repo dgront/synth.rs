@@ -69,7 +69,7 @@ h1, h2, h3 { margin: 0; }
 .filter-env { left: 194px; }
 .filter-section { position: absolute; top: 0; left: 94px; width: 149px; height: 91px; }
 .filter-divider { position: absolute; top: 7px; bottom: 7px; left: 0; width: 1px; background: #4a4e50; }
-.filter-type { position: absolute; top: 3px; left: 56px; width: 46px; }
+.filter-type { position: absolute; top: 3px; right: 7px; width: 46px; }
 .filter-type select { display: block; width: 46px; height: 16px; padding: 0 10px 0 4px; font-size: 9px; color: #dcc095; border-radius: 2px; }
 .filter-type .select-arrow { top: 4px; right: 3px; }
 .filter-section .filter-cutoff { left: 4px; }
@@ -131,7 +131,7 @@ h1, h2, h3 { margin: 0; }
 .step-gate .knob { width: 30px; height: 30px; }
 .step .parameter-value { line-height: 11px; }
 .step.is-disabled { background: #2a2e31; }
-.step.is-disabled .parameter-value { color: #888d90; }
+.step.is-disabled .parameter-value, .step.is-rest .step-pitch .parameter-value { color: #888d90; }
 .step.is-outside { opacity: 0.32; }
 .step.is-outside .knob.is-disabled { opacity: 1; }
 .is-current .step-pitch .knob-ring, .is-triggered .step-gate .knob-ring { opacity: 1; }

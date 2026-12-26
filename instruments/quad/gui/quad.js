@@ -148,7 +148,9 @@
         }
         if (control.kind === "gate") {
             var step = element.id.slice(0, -5);
-            setClass(byId(step), "is-disabled", value === gateOff);
+            var stepElement = byId(step);
+            setClass(stepElement, "is-disabled", value === gateOff);
+            setClass(stepElement, "is-rest", value === 0);
             setClass(byId(step + "-pitch"), "is-disabled", value === gateOff);
             setClass(element, "is-disabled", value === gateOff);
         }
