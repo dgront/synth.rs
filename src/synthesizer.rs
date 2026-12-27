@@ -103,6 +103,15 @@ pub(crate) fn validate_patch(module_configs: &[ModuleConfig], pipeline: &[Pipeli
             if matches!(module, ModuleConfig::Mixer { .. }) != matches!(port, Input::MixerChannel(_)) {
                 return Err(invalid_data(format!("module {name:?} cannot use input {port:?}")));
             }
+            match (module, port) {
+                (ModuleConfig::OscillatorBank { .. }, Input::Frequency) => {}
+                (ModuleConfig::OscillatorBank { intervals, .. }, Input::ChannelGain(channel))
+                    if (1..=intervals.len()).contains(&channel) => {}
+                (ModuleConfig::OscillatorBank { .. }, _) | (_, Input::ChannelGain(_)) => {
+                    return Err(invalid_data(format!("module {name:?} cannot use input {port:?}")));
+                }
+                _ => {}
+            }
             if buffer >= step.output || !outputs.contains(&buffer) {
                 return Err(invalid_data(format!(
                     "module {name:?} input {port:?} requires an earlier producer of buffer {buffer} below output {}",

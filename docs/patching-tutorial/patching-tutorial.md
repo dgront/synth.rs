@@ -13,7 +13,7 @@ and listen to what changes before moving on.
 From the repository root, run a patch with the command-line synthesizer:
 
 ```sh
-synth docs/tutorial/patch_1a.toml
+synth docs/patching-tutorial/patch_1a.toml
 ```
 
 If the executable is not on your PATH, use its local build path instead
@@ -43,9 +43,10 @@ There are two distinct kinds of connection:
   and gate messages using `frequency_targets` and `gate_targets`, not
   sample-buffer connections. The terminal keyboard works in the same way.
 
-In the diagrams below, `-->` represents a sample connection and `..>`
-represents a message connection. Modulation sample connections have their
-destination port written next to the arrow.
+The diagrams show audio wires in blue-gray, modulation wires in teal, and
+messages as dashed brown lines. Labels next to the arrows identify
+destination ports. The numbered badges identify output buffers. Click a
+diagram to open it at full size.
 
 ## 1. Monophonic Patches
 
@@ -55,11 +56,21 @@ polyphonic.
 
 ### 1a. A single sine wave
 
-[Download patch_1a.toml](tutorial/patch_1a.toml)
-
-```text
-Osc --> Audio output
-```
+<table width="100%" border="0" style="border: 0">
+  <tr style="border: 0">
+    <td width="38%" align="center" valign="middle" bgcolor="#f1f5f9"
+        style="background-color: #f1f5f9; border: 0; text-align: center; vertical-align: middle">
+      <a href="images/patch_1a.png" title="Open full-size diagram">
+        <img src="images/patch_1a.png" width="260" alt="Signal routing for patch 1a. A single sine wave">
+      </a>
+    </td>
+    <td valign="top" style="border: 0">
+      The oscillator generates a continuous D3, approximately 146.83 Hz. Its gate
+      is open, so the oscillator starts producing samples immediately. A sine wave
+      contains only the fundamental frequency and has a particularly pure sound.
+    </td>
+  </tr>
+</table>
 
 Here is the entire patch:
 
@@ -77,10 +88,6 @@ output = 0
 inputs = {}
 ```
 
-The oscillator generates a continuous D3, approximately 146.83 Hz. Its gate
-is open, so the oscillator starts producing samples immediately. A sine wave
-contains only the fundamental frequency and has a particularly pure sound.
-
 Change `frequency` to `293.6648` to hear D one octave higher. To specify a
 pitch by name, replace the `frequency` line with `note = "D3"` for the
 original pitch or `note = "D4"` for the higher one. Try `waveform = "triangle"`
@@ -88,14 +95,24 @@ or `"square"` to change the timbre.
 
 ### 1b. Unison and detuning
 
-[Download patch_1b.toml](tutorial/patch_1b.toml)
-
-```text
-Unison oscillator --> Audio output
-```
-
-Replace the oscillator with a bank of three slightly detuned sawtooth
-oscillators. Keep the same name and the same output connection.
+<table width="100%" border="0" style="border: 0">
+  <tr style="border: 0">
+    <td width="38%" align="center" valign="middle" bgcolor="#f1f5f9"
+        style="background-color: #f1f5f9; border: 0; text-align: center; vertical-align: middle">
+      <a href="images/patch_1b.png" title="Open full-size diagram">
+        <img src="images/patch_1b.png" width="260" alt="Signal routing for patch 1b. Unison and detuning">
+      </a>
+    </td>
+    <td valign="top" style="border: 0">
+      Replace the oscillator with a bank of three slightly detuned sawtooth
+      oscillators. Keep the same name and the same output connection.
+      All three oscillators generate the same waveform type, but their pitches are
+      spread around the base frequency. The small differences in frequency create
+      slow beating. The sawtooth waveform also contributes a much richer harmonic
+      spectrum than the sine wave.
+    </td>
+  </tr>
+</table>
 
 ```toml
 [[modules]]
@@ -108,23 +125,32 @@ waveform = "sawtooth"
 gate = true
 ```
 
-All three oscillators generate the same waveform type, but their pitches are
-spread around the base frequency. The small differences in frequency create
-slow beating. The sawtooth waveform also contributes a much richer harmonic
-spectrum than the sine wave.
 
 The detune spread is in **semitones**: `0.12` is 12 cents. These are three
 internal unison voices, not three independently playable musical voices.
 
 ### 1c. Subtractive synthesis: a low-pass filter
 
-[Download patch_1c.toml](tutorial/patch_1c.toml)
+Subtractive synthesis starts with a waveform rich in harmonics, such as a
+sawtooth. A filter attenuates some of those harmonics to shape the sound.
 
-```text
-Osc --> Filter --> Audio output
-```
-
-Insert a biquad low-pass filter after the oscillator:
+<table width="100%" border="0" style="border: 0">
+  <tr style="border: 0">
+    <td width="38%" align="center" valign="middle" bgcolor="#f1f5f9"
+        style="background-color: #f1f5f9; border: 0; text-align: center; vertical-align: middle">
+      <a href="images/patch_1c.png" title="Open full-size diagram">
+        <img src="images/patch_1c.png" width="260" alt="Signal routing for patch 1c. Subtractive synthesis: a low-pass filter">
+      </a>
+    </td>
+    <td valign="top" style="border: 0">
+      Insert a biquad low-pass filter after the oscillator.
+      The filter's `audio_in` reads audio signal from buffer 0. Its own output, buffer 1, now goes to
+      the audio device. The cutoff controls the brightness of the sound;
+      `resonance` (Q) emphasizes frequencies near the cutoff when raised. There is
+      no cutoff modulation in this example.
+    </td>
+  </tr>
+</table>
 
 ```toml
 [[modules]]
@@ -145,27 +171,24 @@ output = 1
 inputs = { audio_in = 0 }
 ```
 
-The filter's `audio_in` reads buffer 0. Its own output, buffer 1, now goes to
-the audio device. The cutoff controls the brightness of the sound;
-`resonance` (Q) emphasizes frequencies near the cutoff when raised. There is
-no cutoff modulation in this example.
 
 
-### 1d. Using a keyboard and chaping a note with an AD envelope
+### 1d. Using a keyboard and shaping a note with an AD envelope
 
-[Download patch_1d.toml](tutorial/patch_1d.toml)
-
-```text
-Keyboard ..> Osc (pitch)
-Keyboard ..> Env (gate)
-
-Osc --> Filter --> VCA --> Audio output
-                    ^
-Env --------(gain)--+
-```
-
-The previous examples produce a continuous drone. Add an Attack/Decay
-envelope and a voltage-controlled amplifier (VCA) to shape individual notes.
+<table width="100%" border="0" style="border: 0">
+  <tr style="border: 0">
+    <td width="38%" align="center" valign="middle" bgcolor="#f1f5f9"
+        style="background-color: #f1f5f9; border: 0; text-align: center; vertical-align: middle">
+      <a href="images/patch_1d.png" title="Open full-size diagram">
+        <img src="images/patch_1d.png" width="260" alt="Signal routing for patch 1d. Using a keyboard and shaping a note with an AD envelope">
+      </a>
+    </td>
+    <td valign="top" style="border: 0">
+      The previous examples produce a continuous drone. Add an Attack/Decay
+      envelope and a voltage-controlled amplifier (VCA) to shape individual notes.
+    </td>
+  </tr>
+</table>
 
 ```toml
 [[modules]]
@@ -213,19 +236,20 @@ let the note ring out.
 
 ### 1e. A sequenced riff
 
-[Download patch_1e.toml](tutorial/patch_1e.toml)
-
-```text
-Seq ..> Osc (pitch)
-Seq ..> Env (gate)
-
-Osc --> Filter --> VCA --> Audio output
-                    ^
-Env --------(gain)--+
-```
-
-Replace manual keyboard triggering with a sequencer. The sound-generating
-modules remain the same. Here is the full sequencer definition:
+<table width="100%" border="0" style="border: 0">
+  <tr style="border: 0">
+    <td width="38%" align="center" valign="middle" bgcolor="#f1f5f9"
+        style="background-color: #f1f5f9; border: 0; text-align: center; vertical-align: middle">
+      <a href="images/patch_1e.png" title="Open full-size diagram">
+        <img src="images/patch_1e.png" width="260" alt="Signal routing for patch 1e. A sequenced riff">
+      </a>
+    </td>
+    <td valign="top" style="border: 0">
+      Replace manual keyboard triggering with a sequencer. The sound-generating
+      modules remain the same. Here is the full sequencer definition:
+    </td>
+  </tr>
+</table>
 
 ```toml
 [[modules]]
@@ -263,11 +287,12 @@ Its musical events are delivered as messages.
 At two steps per beat, each step is an eighth note. The eight steps fill
 one bar of 4/4, and at 108 BPM each step lasts approximately 278 ms.
 
-```text
-Beat:    1       2       3       4
-Step:    1   2   3   4   5   6   7   8
-Pitch:   D3  A3  F3  C4  G3  E3  A3  -
-```
+| Beat | First eighth note | Second eighth note |
+| --- | --- | --- |
+| 1 | D3 | A3 |
+| 2 | F3 | C4 |
+| 3 | G3 | E3 |
+| 4 | A3 | Rest |
 
 This original riff suggests D minor with added ninth and eleventh. 
 The `gate` parameter is the fraction of the step for which the gate is open.
@@ -282,22 +307,21 @@ timing.
 
 ### 1f. Modulating the filter with the same envelope
 
-[Download patch_1f.toml](tutorial/patch_1f.toml)
-
-```text
-Seq ..> Osc (pitch)
-Seq ..> Env (gate)
-
-        +--(frequency)--> Filter
-Env ----+
-        +--(gain)-------> VCA
-
-Osc --> Filter --> VCA --> Audio output
-```
-
-Now connect the envelope to an additional input: the filter's cutoff
-modulation port. Set the filter's `depth = 2.0` and change just its
-connection:
+<table width="100%" border="0" style="border: 0">
+  <tr style="border: 0">
+    <td width="38%" align="center" valign="middle" bgcolor="#f1f5f9"
+        style="background-color: #f1f5f9; border: 0; text-align: center; vertical-align: middle">
+      <a href="images/patch_1f.png" title="Open full-size diagram">
+        <img src="images/patch_1f.png" width="260" alt="Signal routing for patch 1f. Modulating the filter with the same envelope">
+      </a>
+    </td>
+    <td valign="top" style="border: 0">
+      Now connect the envelope to an additional input: the filter's cutoff
+      modulation port. Set the filter's <code>depth = 2.0</code> and change just
+      its connection:
+    </td>
+  </tr>
+</table>
 
 ```toml
 [[connections]]
@@ -324,14 +348,20 @@ as it fades. This is a characteristic subtractive synthesis technique.
 
 ### 1g. Adding space with Freeverb
 
-[Download patch_1g.toml](tutorial/patch_1g.toml)
-
-```text
-Osc --> Filter --> VCA --> Reverb --> Audio output
-```
-
-Keep the sequencer and the dual envelope modulation from 1f. Add a reverb
-module after the VCA.
+<table width="100%" border="0" style="border: 0">
+  <tr style="border: 0">
+    <td width="38%" align="center" valign="middle" bgcolor="#f1f5f9"
+        style="background-color: #f1f5f9; border: 0; text-align: center; vertical-align: middle">
+      <a href="images/patch_1g.png" title="Open full-size diagram">
+        <img src="images/patch_1g.png" width="260" alt="Signal routing for patch 1g. Adding space with Freeverb">
+      </a>
+    </td>
+    <td valign="top" style="border: 0">
+      Keep the sequencer and the dual envelope modulation from 1f. Add a reverb
+      module after the VCA.
+    </td>
+  </tr>
+</table>
 
 ```toml
 [[modules]]
@@ -366,24 +396,22 @@ voice routing rather than dynamic keyboard voice allocation.
 
 ### 2a. A duet: two voices and a mixer
 
-[Download patch_2a.toml](tutorial/patch_2a.toml)
-
-```text
-BassSeq ..> BassOsc (pitch)
-BassSeq ..> BassEnv (gate)
-BassOsc --> BassVCA ----+
-BassEnv --(gain)--> ^   |
-                        +--> Mixer --> Audio output
-ArpSeq ..> ArpOsc       |
-ArpSeq ..> ArpEnv       |
-ArpOsc --> ArpVCA ------+
-ArpEnv --(gain)--> ^
-```
-
-Start again with simple triangle oscillators and AD envelopes, instead of
-duplicating the more complex unison/filter/reverb chain. The first voice
-plays a low bass line, and the second plays a higher arpeggio adapted from
-1e. Each sequencer controls only its own voice.
+<table width="100%" border="0" style="border: 0">
+  <tr style="border: 0">
+    <td width="38%" align="center" valign="middle" bgcolor="#f1f5f9"
+        style="background-color: #f1f5f9; border: 0; text-align: center; vertical-align: middle">
+      <a href="images/patch_2a.png" title="Open full-size diagram">
+        <img src="images/patch_2a.png" width="260" alt="Signal routing for patch 2a. A duet: two voices and a mixer">
+      </a>
+    </td>
+    <td valign="top" style="border: 0">
+      Start again with simple triangle oscillators and AD envelopes, instead of
+      duplicating the more complex unison/filter/reverb chain. The first voice
+      plays a low bass line, and the second plays a higher arpeggio adapted from
+      1e. Each sequencer controls only its own voice.
+    </td>
+  </tr>
+</table>
 
 | Voice | Pitch sequence | Steps per beat | Steps per loop |
 | --- | --- | ---: | ---: |
@@ -415,18 +443,22 @@ Then restore both.
 
 ### 2b. Three voices: a 3:2 polyrhythm
 
-[Download patch_2b.toml](tutorial/patch_2b.toml)
-
-```text
-Bass voice (1 step/beat)  ---+
-Arp voice  (2 steps/beat)  ---+--> Mixer --> Audio output
-Glint voice (3 steps/beat) ---+
-```
-
-Keep the duet and add a third, high-register sine voice with a short AD
-envelope. Its sequencer runs at the same BPM, but it contains 12 steps
-with three steps per beat. Sparse, bell-like notes leave room for the first
-two voices.
+<table width="100%" border="0" style="border: 0">
+  <tr style="border: 0">
+    <td width="38%" align="center" valign="middle" bgcolor="#f1f5f9"
+        style="background-color: #f1f5f9; border: 0; text-align: center; vertical-align: middle">
+      <a href="images/patch_2b.png" title="Open full-size diagram">
+        <img src="images/patch_2b.png" width="260" alt="Signal routing for patch 2b. Three voices: a 3:2 polyrhythm">
+      </a>
+    </td>
+    <td valign="top" style="border: 0">
+      Keep the duet and add a third, high-register sine voice with a short AD
+      envelope. Its sequencer runs at the same BPM, but it contains 12 steps with
+      three steps per beat. Sparse, bell-like notes leave room for the first two
+      voices.
+    </td>
+  </tr>
+</table>
 
 | Part | Steps per beat | Number of steps | Loop length |
 | --- | ---: | ---: | ---: |
@@ -438,12 +470,11 @@ The eighth-note grid and the triplet grid fit independently into the same
 beat. On a common grid of six equal subdivisions, their possible note
 onsets are:
 
-```text
-Subdivision:  1  2  3  4  5  6
-Bass:         x  .  .  .  .  .
-Arpeggio:     x  .  .  x  .  .
-Glint:        x  .  x  .  x  .
-```
+| Voice | Subdivisions with possible onsets |
+| --- | --- |
+| Bass | 1 |
+| Arpeggio | 1, 4 |
+| Glint | 1, 3, 5 |
 
 This is a 3:2 polyrhythm, not a change of meter. Rests in the glint sequence
 make it less mechanical. Three complete independently scheduled voices
@@ -451,20 +482,21 @@ now feed the mixer.  This creates polymeter, with nominal phase realignment ever
 
 ### 2c. Four voices: Lanterns
 
-[Download patch_2c.toml](tutorial/patch_2c.toml)
-
-```text
-Bass:  Osc ------------------> VCA ---+
-Arp:   Unison --> Filter ----> VCA ---+
-Glint: Osc ------------------> VCA ---+--> Mixer --> Reverb --> Master
-Pad:   Unison ---------------> VCA ---+                          |
-                                                                  v
-                                                            Audio output
-```
-
-Each voice has its own sequencer and amplitude envelope. The arpeggio
-envelope also modulates its filter as in 1f. A shared reverb adds cohesion;
-a master VCA leaves additional headroom.
+<table width="100%" border="0" style="border: 0">
+  <tr style="border: 0">
+    <td width="38%" align="center" valign="middle" bgcolor="#f1f5f9"
+        style="background-color: #f1f5f9; border: 0; text-align: center; vertical-align: middle">
+      <a href="images/patch_2c.png" title="Open full-size diagram">
+        <img src="images/patch_2c.png" width="260" alt="Signal routing for patch 2c. Four voices: Lanterns">
+      </a>
+    </td>
+    <td valign="top" style="border: 0">
+      Each voice has its own sequencer and amplitude envelope. The arpeggio
+      envelope also modulates its filter as in 1f. A shared reverb adds cohesion;
+      a master VCA leaves additional headroom.
+    </td>
+  </tr>
+</table>
 
 Lanterns is a four-bar original miniature in D minor. The four-bar harmonic
 outline is Dm9 – Bbmaj9 – Gm9 – A7sus4 resolving to A7. The
@@ -518,15 +550,22 @@ explore. The next two patches use noise to build a percussion voice.
 
 ### 3.1 Working with noise
 
-[Download patch_3_1.toml](patch_3_1.toml)
-
-```text
-Noise1 --> Master --> Audio output
-```
-
-A noise module generates random samples. This patch uses pink noise
-and sends it through a VCA to keep the listening level low. Change
-`color` to `"white"` for a brighter sound or `"brown"` for a darker one.
+<table width="100%" border="0" style="border: 0">
+  <tr style="border: 0">
+    <td width="38%" align="center" valign="middle" bgcolor="#f1f5f9"
+        style="background-color: #f1f5f9; border: 0; text-align: center; vertical-align: middle">
+      <a href="images/patch_3_1.png" title="Open full-size diagram">
+        <img src="images/patch_3_1.png" width="260" alt="Signal routing for patch 3.1 Working with noise">
+      </a>
+    </td>
+    <td valign="top" style="border: 0">
+      A noise module generates random samples. This patch uses pink noise and
+      sends it through a VCA to keep the listening level low. Change
+      <code>color</code> to <code>"white"</code> for a brighter sound or
+      <code>"brown"</code> for a darker one.
+    </td>
+  </tr>
+</table>
 
 At `rate = 48000.0`, the module updates every sample. Lower the rate to
 hear it hold each value longer. Lower `density` to make some updates
@@ -534,23 +573,21 @@ silent.
 
 ### 3.2 Shaping noise into percussion
 
-[Download patch_3_2.toml](patch_3_2.toml)
-
-```text
-Seq ..> Filter1 (base cutoff)
-Seq ..> Env1 (gate)
-
-       +--(frequency)--> Filter1
-Env1 --+
-       +--(gain)-------> VCA
-
-Noise1 --> Filter1 --> VCA --> Audio output
-```
-
-Add a sequencer, an AD envelope and a resonant low-pass filter to turn
-the continuous noise into a percussion pattern. On each step with a
-nonzero gate, the sequencer sets the filter's base cutoff and triggers
-the envelope.
+<table width="100%" border="0" style="border: 0">
+  <tr style="border: 0">
+    <td width="38%" align="center" valign="middle" bgcolor="#f1f5f9"
+        style="background-color: #f1f5f9; border: 0; text-align: center; vertical-align: middle">
+      <a href="images/patch_3_2.png" title="Open full-size diagram">
+        <img src="images/patch_3_2.png" width="260" alt="Signal routing for patch 3.2 Shaping noise into percussion">
+      </a>
+    </td>
+    <td valign="top" style="border: 0">
+      Add a sequencer, an AD envelope and a resonant low-pass filter to turn the
+      continuous noise into a percussion pattern. On each step with a nonzero
+      gate, the sequencer sets the filter's base cutoff and triggers the envelope.
+    </td>
+  </tr>
+</table>
 
 As in patch 1f, the envelope shapes both the filter cutoff and the volume.
 Its output feeds the filter's `frequency` input, so the cutoff rises on

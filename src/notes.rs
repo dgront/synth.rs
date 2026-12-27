@@ -42,11 +42,31 @@ impl Note {
 
     /// Resolves a pitch such as A4 or Bb3 to hertz.
     pub(crate) fn parse_frequency(pitch: &str) -> Option<f64> {
+        let (note, octave) = Self::parse_pitch(pitch)?;
+        let frequency = note.octave_frequency(octave);
+        frequency.is_finite().then_some(frequency)
+    }
+
+    fn parse_pitch(pitch: &str) -> Option<(Self, u16)> {
         let pitch = pitch.trim();
         let octave_start = pitch.find(|character: char| character.is_ascii_digit())?;
         let (note, octave) = pitch.split_at(octave_start);
-        let frequency = note.parse::<Self>().ok()?.octave_frequency(octave.parse().ok()?);
-        frequency.is_finite().then_some(frequency)
+        Some((note.parse().ok()?, octave.parse().ok()?))
+    }
+
+    /// Returns the first note's frequency and the exact semitone offsets from that note.
+    pub(crate) fn intervals_from_notes<'a>(notes: impl IntoIterator<Item = &'a str>) -> Option<(f64, Vec<f64>)> {
+        let mut notes = notes.into_iter();
+        let (root, octave) = Self::parse_pitch(notes.next()?)?;
+        let frequency = root.octave_frequency(octave);
+        if !frequency.is_finite() { return None; }
+        let root_pitch = i32::from(octave) * 12 + root as i32;
+        let mut intervals = vec![0.0];
+        for pitch in notes {
+            let (note, octave) = Self::parse_pitch(pitch)?;
+            intervals.push(f64::from(i32::from(octave) * 12 + note as i32 - root_pitch));
+        }
+        Some((frequency, intervals))
     }
 }
 

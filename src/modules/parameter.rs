@@ -43,8 +43,10 @@ pub enum Parameter {
     EnvelopeMode(EnvelopeMode),
     Depth(f64),
     Gain(f64),
-    /// Linear gain for a numbered mixer jack, starting at 1.
+    /// Linear gain for a numbered mixer or oscillator bank channel, starting at 1.
     ChannelGain(usize, f64),
+    /// Semitone offset for an oscillator bank channel, numbered from 1.
+    Interval(usize, f64),
     Resonance(f64),
     /// Selects the response of a biquad filter.
     FilterMode(FilterMode),
@@ -154,6 +156,7 @@ impl Parameter {
                         if !(gain as f32).is_finite() { return Err(invalid_value("a finite 32-bit gain")); }
                         Self::ChannelGain(index, gain)
                     }
+                    "interval" => Self::Interval(index, number()?),
                     "frequency" => {
                         let frequency = number()?;
                         if frequency < 0.0 {

@@ -22,6 +22,10 @@ mod oscillator;
 pub use oscillator::*;
 
 #[doc(hidden)]
+mod oscillator_bank;
+pub use oscillator_bank::OscillatorBank;
+
+#[doc(hidden)]
 mod envelope;
 pub use envelope::*;
 

@@ -8,6 +8,7 @@ Each module writes one block of audio or modulation samples. A patch connects bl
 | --- | --- | --- |-----------------------------------------------------|
 | [`Oscillator`](../src/modules/oscillator.rs) | Single-voice sine, square, triangle, or sawtooth | Optional `Frequency` for pitch modulation | `Frequency`, `FrequencyRatio`, `Gate`, `Waveform`   |
 | [`UnisonOscillator`](../src/modules/unison_oscillator.rs) | Audio from a bank of oscillators with shared pitch, gate, and waveform controls | Optional `Frequency` for pitch modulation | `Frequency`, `Gate`, `Waveform`, `Voices`, `Detune` |
+| [`OscillatorBank`](../src/modules/oscillator_bank.rs) | Average of independently tuned voices sharing one waveform | Optional `Frequency` and numbered `ChannelGain` ports | `Frequency`, `FrequencyRatio`, `Gate`, `Waveform`, `ChannelGain`, `Interval` |
 | [`LFO`](../src/modules/lfo.rs) | Low-frequency waveform for modulation | None | `Frequency`, `Depth`, `Gate`                        |
 | [`Noise`](../src/modules/noise.rs) | White, pink, or brown noise held between updates | None | `NoiseColor`, `Rate`, `Density` |
 | [`Envelope`](../src/modules/envelope.rs) | AD, AR, ADSR, or ADSR with a timed sustain ramp | None | `Gate`, `EnvelopeMode`, `Attack`, `Decay`, `Release`, `SustainLevel`. Timed sustain also accepts `DecayLevel` and `SustainTime`. |
@@ -22,6 +23,7 @@ Each module writes one block of audio or modulation samples. A patch connects bl
 ## Parameter behavior
 
 - **Oscillators.** `Frequency` sets pitch in Hz. Each unit of the `Frequency` input shifts pitch by one octave. In TOML, both oscillator types accept either `frequency = 440.0` or `note = "A4"` and default to 440 Hz. The `oscillator` semitone offset, `frequency_ratio`, defaults to `0.0`. A `unison_oscillator` applies the configured `waveform` to every voice and defaults to sine.
+- **Oscillator bank.** Set `kind = "oscillator_bank"`. Give a base `frequency` or `note` and an `intervals` array in semitones, or give a `notes` array and use the first note as the base. The bank size is fixed. `FrequencyRatio` transposes the whole bank, and `interval_1`, `interval_2`, and so on change individual intervals. An optional `gains` table must specify every channel from `gain_1` through the final voice. Each matching sample input multiplies that channel's gain. Both gains default to unity, and the sum is divided by the fixed voice count. See [Metallic Bank](metallic_bank.toml) and [Harmonic Drone](harmonic_drone.toml).
 - **Modulation sources.** 
   - The LFO outputs zero with its gate closed and its waveform scaled by `Depth` with its gate open. `new` uses sine, and `from_attrs` accepts an explicit waveform. 
   - Set `kind = "envelope"` and choose a case-insensitive `mode`. All modes require `attack_time`. Use `mode = "ad"` with `decay_time` for a one-shot decay, or `mode = "ar"` with `release_time` to hold at full level until gate-off.

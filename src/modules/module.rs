@@ -48,6 +48,8 @@ pub enum Input {
     Resonance,
     /// A mixer audio input jack, numbered from 1.
     MixerChannel(usize),
+    /// Per-sample gain multiplier for an oscillator bank channel, numbered from 1.
+    ChannelGain(usize),
 }
 
 impl FromStr for Input {
@@ -62,7 +64,9 @@ impl FromStr for Input {
             "gain" => Ok(Self::Gain),
             "resonance" => Ok(Self::Resonance),
             _ => port.strip_prefix("audio_in_").and_then(channel_number)
-                .map(Self::MixerChannel).ok_or_else(|| format!("unknown input port {port:?}")),
+                .map(Self::MixerChannel)
+                .or_else(|| port.strip_prefix("gain_").and_then(channel_number).map(Self::ChannelGain))
+                .ok_or_else(|| format!("unknown input port {port:?}")),
         }
     }
 }

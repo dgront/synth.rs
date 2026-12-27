@@ -2,12 +2,15 @@ use std::{collections::HashMap, fs, io, path::Path};
 use std::sync::mpsc::SyncSender;
 use toml::{Table, Value};
 
+use super::module::channel_number;
 use super::noise::{DENSITY_RANGE, RATE_RANGE};
 use super::{
-    BiquadFilter, Chorus, Distortion, DistortionMode, Envelope, EnvelopeMode, FilterMode, Freeverb, Input, LFO,
-    LowPassFilter, Mixer, Module, Noise, NoiseColor, Oscillator, RtMessage, UnisonOscillator, VCA,
+    BiquadFilter, Chorus, Distortion, DistortionMode, Envelope, EnvelopeMode, FilterMode, Freeverb, LFO,
+    LowPassFilter, Mixer, Module, Noise, NoiseColor, Oscillator, OscillatorBank, Parameter, RtMessage, UnisonOscillator,
+    VCA,
 };
 use crate::io_utils::{invalid_data, number, read_note, text};
+use crate::notes::Note;
 use crate::settings::SAMPLING_RATE;
 use crate::sound::SoundWave;
 use crate::{Sequencer, Step};
@@ -31,6 +34,16 @@ pub enum ModuleConfig {
         name: String,
         frequency: f64,
         frequency_ratio: f64,
+        gate: bool,
+        waveform: SoundWave,
+        bandlimited: bool,
+    },
+    OscillatorBank {
+        name: String,
+        frequency: f64,
+        frequency_ratio: f64,
+        intervals: Vec<f64>,
+        gains: HashMap<usize, f32>,
         gate: bool,
         waveform: SoundWave,
         bandlimited: bool,
@@ -112,6 +125,7 @@ impl ModuleConfig {
         match self {
             Self::UnisonOscillator { name, .. }
             | Self::Oscillator { name, .. }
+            | Self::OscillatorBank { name, .. }
             | Self::LFO { name, .. }
             | Self::Noise { name, .. }
             | Self::Envelope { name, .. }
@@ -144,6 +158,13 @@ impl ModuleConfig {
                 Box::new(Oscillator::from_attrs(
                     frequency_ratio, frequency, gate, waveform, name, bandlimited,
                 ))
+            }
+            Self::OscillatorBank { name, frequency, frequency_ratio, intervals, gains, gate, waveform, bandlimited } => {
+                let mut bank = OscillatorBank::from_attrs(name, frequency, &intervals, gains, bandlimited)?;
+                bank.set_parameter(Parameter::FrequencyRatio(frequency_ratio));
+                bank.set_parameter(Parameter::Waveform(waveform));
+                bank.set_parameter(Parameter::Gate(gate));
+                Box::new(bank)
             }
             Self::LFO { name, frequency, depth, gate, waveform } => {
                 Box::new(LFO::from_attrs(name, frequency, depth, gate, waveform))
@@ -228,6 +249,7 @@ impl ModuleConfig {
                 waveform: waveform(table)?,
                 bandlimited: bandlimited(table)?,
             },
+            "oscillator_bank" => oscillator_bank_config(table, name)?,
             "lfo" => Self::LFO {
                 name,
                 frequency: number(table, "frequency")?,
@@ -340,6 +362,44 @@ pub fn modules_from_toml_table(patch: &Table) -> io::Result<Vec<ModuleConfig>> {
 
 // --- helper functions for reading module parameters from TOML tables ---
 
+fn oscillator_bank_config(table: &Table, name: String) -> io::Result<ModuleConfig> {
+    let (frequency, intervals) = if let Some(notes) = table.get("notes") {
+        if ["note", "frequency", "intervals"].iter().any(|key| table.contains_key(*key)) {
+            return Err(invalid_data("notes cannot be combined with note, frequency, or intervals"));
+        }
+        let notes = notes.as_array().ok_or_else(|| invalid_data("notes must be an array"))?;
+        Note::intervals_from_notes(notes.iter().map(|note| note.as_str().unwrap_or_default()))
+            .ok_or_else(|| invalid_data("notes must be a nonempty array of pitches with octaves"))?
+    } else {
+        if !table.contains_key("note") && !table.contains_key("frequency") {
+            return Err(invalid_data("oscillator bank requires notes or a base frequency or note with intervals"));
+        }
+        let frequency = read_note(table, "note", "frequency")?;
+        let intervals = table.get("intervals").and_then(Value::as_array).filter(|values| !values.is_empty())
+            .ok_or_else(|| invalid_data("intervals must be a nonempty array"))?;
+        let intervals = intervals.iter().map(|value| {
+            value.as_float().or_else(|| value.as_integer().map(|n| n as f64)).filter(|n| n.is_finite())
+                .ok_or_else(|| invalid_data("intervals must be finite numbers"))
+        }).collect::<io::Result<Vec<_>>>()?;
+        (frequency, intervals)
+    };
+    let gains = channel_gains(table, "gain_", "oscillator bank")?;
+    if table.contains_key("gains") && (gains.len() != intervals.len() || gains.keys().any(|&i| i > intervals.len())) {
+        return Err(invalid_data(format!("gains must specify gain_1 through gain_{}", intervals.len())));
+    }
+
+    Ok(ModuleConfig::OscillatorBank {
+        name,
+        frequency,
+        frequency_ratio: if table.contains_key("frequency_ratio") { number(table, "frequency_ratio")? } else { 0.0 },
+        intervals,
+        gains,
+        gate: gate(table)?,
+        waveform: waveform(table)?,
+        bandlimited: bandlimited(table)?,
+    })
+}
+
 fn noise_config(table: &Table, name: String) -> io::Result<ModuleConfig> {
     let color = if table.contains_key("color") {
         text(table, "color")?.parse().map_err(|expected| invalid_data(format!("color must be {expected}")))?
@@ -401,13 +461,17 @@ fn waveform(table: &Table) -> io::Result<SoundWave> {
 }
 
 fn mixer_gains(table: &Table) -> io::Result<HashMap<usize, f32>> {
+    channel_gains(table, "audio_in_", "mixer")
+}
+
+fn channel_gains(table: &Table, prefix: &str, module: &str) -> io::Result<HashMap<usize, f32>> {
     let Some(value) = table.get("gains") else {
         return Ok(HashMap::new());
     };
     let gains = value.as_table().ok_or_else(|| invalid_data("gains must be a table"))?;
     gains.keys().map(|port| {
-        let Ok(Input::MixerChannel(channel)) = port.parse() else {
-            return Err(invalid_data(format!("invalid mixer gain jack {port:?}")));
+        let Some(channel) = port.strip_prefix(prefix).and_then(channel_number) else {
+            return Err(invalid_data(format!("invalid {module} gain jack {port:?}")));
         };
         let gain = number(gains, port)? as f32;
         if !gain.is_finite() {

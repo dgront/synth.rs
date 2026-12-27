@@ -48,19 +48,32 @@ impl SoundWave {
     /// Shared waveform dispatch.
     pub(crate) fn render(&self, phase: &mut f64, frequency: f64, modulation: Option<&[f32]>, out: &mut [f32], bandlimited: bool) {
 
+        self.render_with_modulation::<false>(phase, frequency, modulation, out, bandlimited);
+    }
+
+    /// Renders using precomputed pitch multipliers shared by multiple voices.
+    pub(crate) fn render_with_ratios(&self, phase: &mut f64, frequency: f64, ratios: Option<&[f32]>,
+                                     out: &mut [f32], bandlimited: bool) {
+
+        self.render_with_modulation::<true>(phase, frequency, ratios, out, bandlimited);
+    }
+
+    fn render_with_modulation<const RATIOS: bool>(&self, phase: &mut f64, frequency: f64,
+                                modulation: Option<&[f32]>, out: &mut [f32], bandlimited: bool) {
+
         match (self, bandlimited) {
             (SoundWave::Sine, _) => {
-                generate::<false, _>(phase, frequency, modulation, out, |p, _| {
+                generate::<false, RATIOS, _>(phase, frequency, modulation, out, |p, _| {
                     (TAU * p).sin() as f32
                 });
             }
             (SoundWave::Square, false) => {
-                generate::<false, _>(phase, frequency, modulation, out, |p, _| {
+                generate::<false, RATIOS, _>(phase, frequency, modulation, out, |p, _| {
                     if p < 0.5 { 1.0 } else { -1.0 }
                 });
             }
             (SoundWave::Square, true) => {  // --- with PolyBLEP bandlimiting
-                generate::<true, _>(phase, frequency, modulation, out, |p, dt| {
+                generate::<true, RATIOS, _>(phase, frequency, modulation, out, |p, dt| {
                     let mut value = if p < 0.5 { 1.0 } else { -1.0 };
                     value += poly_blep(p, dt);
                     let shifted_phase = if p < 0.5 { p + 0.5 } else { p - 0.5 };
@@ -69,12 +82,12 @@ impl SoundWave {
                 });
             }
             (SoundWave::Triangle, false) => {
-                generate::<false, _>(phase, frequency, modulation, out, |p, _| {
+                generate::<false, RATIOS, _>(phase, frequency, modulation, out, |p, _| {
                     (1.0 - 4.0 * (p - 0.5).abs()) as f32
                 });
             }
             (SoundWave::Triangle, true) => {    // --- with PolyBLAMP bandlimiting
-                generate::<true, _>(phase, frequency, modulation, out, |p, dt| {
+                generate::<true, RATIOS, _>(phase, frequency, modulation, out, |p, dt| {
                     let value = 1.0 - 4.0 * (p - 0.5).abs();
                     let shifted_phase = if p < 0.5 { p + 0.5 } else { p - 0.5 };
                     // The slope jumps by +8 at the trough and -8 at the peak.
@@ -82,12 +95,12 @@ impl SoundWave {
                 });
             }
             (SoundWave::Sawtooth, false) => {
-                generate::<false, _>(phase, frequency, modulation, out, |p, _| {
+                generate::<false, RATIOS, _>(phase, frequency, modulation, out, |p, _| {
                     (2.0 * p - 1.0) as f32
                 });
             }
             (SoundWave::Sawtooth, true) => {    // --- with PolyBLEP bandlimiting
-                generate::<true, _>(phase, frequency, modulation, out, |p, dt| {
+                generate::<true, RATIOS, _>(phase, frequency, modulation, out, |p, dt| {
                     (2.0 * p - 1.0 - poly_blep(p, dt)) as f32
                 });
             }
@@ -100,7 +113,7 @@ impl SoundWave {
 /// Legacy waveforms use the original phase increment. Bandlimited waveforms
 /// only advance phase for finite, nonnegative frequencies below Nyquist.
 #[inline]
-fn generate<const BANDLIMITED: bool, F: Fn(f64, f64) -> f32>(phase: &mut f64, frequency: f64, modulation: Option<&[f32]>, out: &mut [f32], waveform: F) {
+fn generate<const BANDLIMITED: bool, const RATIOS: bool, F: Fn(f64, f64) -> f32>(phase: &mut f64, frequency: f64, modulation: Option<&[f32]>, out: &mut [f32], waveform: F) {
 
     let mut p = *phase;
     if BANDLIMITED && !(0.0..1.0).contains(&p) {
@@ -121,7 +134,8 @@ fn generate<const BANDLIMITED: bool, F: Fn(f64, f64) -> f32>(phase: &mut f64, fr
         Some(buffer) => {
             assert_eq!(buffer.len(), out.len(), "Modulation and output buffers must have equal lengths");
             for (sample, &m) in out.iter_mut().zip(buffer.iter()) {
-                let step = phase_increment::<BANDLIMITED>(voltage_to_frequency(frequency, m));
+                let modulated = if RATIOS { frequency * f64::from(m) } else { voltage_to_frequency(frequency, m) };
+                let step = phase_increment::<BANDLIMITED>(modulated);
                 *sample = waveform(p, step);
                 p += step;
                 if p >= 1.0 { p -= 1.0; }
