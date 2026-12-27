@@ -5,8 +5,8 @@ buffers are connected, and which modules receive pitch and gate messages.
 This tutorial builds a small subtractive synthesizer step by step, then turns
 it into a four-voice instrument playing an original electronic miniature.
 
-Each example is a complete, standalone TOML patch. Run the examples in order
-and listen to what changes before moving on.
+Each example links to a complete, standalone TOML patch. Save the linked
+files and run them in order to hear what changes at each step.
 
 ## Getting started
 
@@ -72,7 +72,8 @@ polyphonic.
   </tr>
 </table>
 
-Here is the entire patch:
+Play [the single-sine patch](patch_1a.toml) to hear a continuous D3 tone.
+The complete patch is shown below.
 
 ```toml
 [[modules]]
@@ -94,6 +95,9 @@ original pitch or `note = "D4"` for the higher one. Try `waveform = "triangle"`
 or `"square"` to change the timbre.
 
 ### 1b. Unison and detuning
+
+Play [the unison patch](patch_1b.toml) to hear three detuned sawtooths
+beat against one another.
 
 <table width="100%" border="0" style="border: 0">
   <tr style="border: 0">
@@ -130,6 +134,9 @@ The detune spread is in **semitones**: `0.12` is 12 cents. These are three
 internal unison voices, not three independently playable musical voices.
 
 ### 1c. Subtractive synthesis: a low-pass filter
+
+Lower the cutoff in [the low-pass patch](patch_1c.toml) to hear the
+sawtooth darken.
 
 Subtractive synthesis starts with a waveform rich in harmonics, such as a
 sawtooth. A filter attenuates some of those harmonics to shape the sound.
@@ -174,6 +181,9 @@ inputs = { audio_in = 0 }
 
 
 ### 1d. Using a keyboard and shaping a note with an AD envelope
+
+Run [the keyboard patch](patch_1d.toml) and enter a note to hear the
+AD envelope shape it.
 
 <table width="100%" border="0" style="border: 0">
   <tr style="border: 0">
@@ -235,6 +245,8 @@ Try a longer `attack_time` for a softer onset or a longer `decay_time` to
 let the note ring out.
 
 ### 1e. A sequenced riff
+
+Run [the riff patch](patch_1e.toml) to hear the eight-step pattern repeat.
 
 <table width="100%" border="0" style="border: 0">
   <tr style="border: 0">
@@ -307,6 +319,9 @@ timing.
 
 ### 1f. Modulating the filter with the same envelope
 
+Compare [the filter modulation patch](patch_1f.toml) with the previous
+riff and listen for the cutoff sweep on each note.
+
 <table width="100%" border="0" style="border: 0">
   <tr style="border: 0">
     <td width="38%" align="center" valign="middle" bgcolor="#f1f5f9"
@@ -347,6 +362,8 @@ as it fades. This is a characteristic subtractive synthesis technique.
 
 
 ### 1g. Adding space with Freeverb
+
+Listen for the reverb tail between notes in [the Freeverb patch](patch_1g.toml).
 
 <table width="100%" border="0" style="border: 0">
   <tr style="border: 0">
@@ -396,6 +413,8 @@ voice routing rather than dynamic keyboard voice allocation.
 
 ### 2a. A duet: two voices and a mixer
 
+Play [the duet patch](patch_2a.toml) to hear the bass and arpeggio together.
+
 <table width="100%" border="0" style="border: 0">
   <tr style="border: 0">
     <td width="38%" align="center" valign="middle" bgcolor="#f1f5f9"
@@ -443,6 +462,9 @@ Then restore both.
 
 ### 2b. Three voices: a 3:2 polyrhythm
 
+Listen for the glint voice's triplet accents against the arpeggio in
+[the polyrhythm patch](patch_2b.toml).
+
 <table width="100%" border="0" style="border: 0">
   <tr style="border: 0">
     <td width="38%" align="center" valign="middle" bgcolor="#f1f5f9"
@@ -481,6 +503,8 @@ make it less mechanical. Three complete independently scheduled voices
 now feed the mixer.  This creates polymeter, with nominal phase realignment every 12 beats.
 
 ### 2c. Four voices: Lanterns
+
+Hear the full four-voice arrangement in [the Lanterns patch](patch_2c.toml).
 
 <table width="100%" border="0" style="border: 0">
   <tr style="border: 0">
@@ -546,16 +570,20 @@ gains = { audio_in_1 = 0.29, audio_in_2 = 0.24, audio_in_3 = 0.15, audio_in_4 = 
 ## 3. Advanced topics
 
 The [module reference](../modules.md) lists more sources and effects to
-explore. The next two patches use noise to build a percussion voice.
+explore. These examples use noise for percussion and an oscillator bank
+for layered tones.
 
-### 3.1 Working with noise
+### 3.1. Working with noise
+
+Play [the pink noise patch](patch_3_1a.toml) before shaping the noise
+into percussion.
 
 <table width="100%" border="0" style="border: 0">
   <tr style="border: 0">
     <td width="38%" align="center" valign="middle" bgcolor="#f1f5f9"
         style="background-color: #f1f5f9; border: 0; text-align: center; vertical-align: middle">
-      <a href="images/patch_3_1.png" title="Open full-size diagram">
-        <img src="images/patch_3_1.png" width="260" alt="Signal routing for patch 3.1 Working with noise">
+      <a href="images/patch_3_1a.png" title="Open full-size diagram">
+        <img src="images/patch_3_1a.png" width="260" alt="Signal routing for patch 3.1a Working with noise">
       </a>
     </td>
     <td valign="top" style="border: 0">
@@ -571,14 +599,17 @@ At `rate = 48000.0`, the module updates every sample. Lower the rate to
 hear it hold each value longer. Lower `density` to make some updates
 silent.
 
-### 3.2 Shaping noise into percussion
+**Example: Shaping noise into percussion**
+
+Run [the noise percussion patch](patch_3_1b.toml) to hear how changes in
+cutoff give the hits different tones.
 
 <table width="100%" border="0" style="border: 0">
   <tr style="border: 0">
     <td width="38%" align="center" valign="middle" bgcolor="#f1f5f9"
         style="background-color: #f1f5f9; border: 0; text-align: center; vertical-align: middle">
-      <a href="images/patch_3_2.png" title="Open full-size diagram">
-        <img src="images/patch_3_2.png" width="260" alt="Signal routing for patch 3.2 Shaping noise into percussion">
+      <a href="images/patch_3_1b.png" title="Open full-size diagram">
+        <img src="images/patch_3_1b.png" width="260" alt="Signal routing for patch 3.1b Shaping noise into percussion">
       </a>
     </td>
     <td valign="top" style="border: 0">
@@ -595,6 +626,57 @@ the attack and falls during decay. The same envelope feeds the VCA's
 `gain` input to shape each hit. Lower the filter's `depth` to hear a
 smaller cutoff sweep with the same amplitude envelope.
 
+### 3.2. Layering oscillators in a bank
+
+<table width="100%" border="0" style="border: 0">
+  <tr style="border: 0">
+    <td width="38%" align="center" valign="middle" bgcolor="#f1f5f9"
+        style="background-color: #f1f5f9; border: 0; text-align: center; vertical-align: middle">
+      <a href="images/oscillator_bank.png" title="Open full-size diagram">
+        <img src="images/oscillator_bank.png" width="260" alt="OscillatorBank with a built-in mixer feeding the audio output">
+      </a>
+    </td>
+    <td valign="top" style="border: 0">
+      Layering oscillators at different pitches can make a chord or a richer
+      tone. An <code>OscillatorBank</code> puts those oscillators and their mixer
+      into one module. The oscillators share a waveform, and each has its own
+      pitch and gain.
+    </td>
+  </tr>
+</table>
+
+Set the root in hertz or by note name and give the intervals in semitones.
+You can also list the notes directly. These three settings all play C major.
+
+| Pitch format | Settings |
+| --- | --- |
+| Root frequency and intervals | `frequency = 261.63` and `intervals = [0, 4, 7]` |
+| Root note and intervals | `note = "C4"` and `intervals = [0, 4, 7]` |
+| Notes | `notes = ["C4", "E4", "G4"]` |
+
+Use the built-in mixer's `gains` table to balance the oscillators. Each
+oscillator defaults to unity gain. If you include the table, give every
+oscillator a gain, starting with `gain_1`. For example, set
+`gains = { gain_1 = 1.0, gain_2 = 0.8, gain_3 = 0.5 }` for the three-note
+bank above. The bank divides the weighted sum by the number of oscillators.
+
+The [Metallic Bank patch](patch_3_2.toml) layers five square waves
+at wider intervals. Its output goes straight to the audio device.
+
+```toml
+# Five square oscillators spaced in semitones.
+[[modules]]
+kind = "oscillator_bank"
+name = "Metallic"
+note = "G3"
+intervals = [0.0, 6.0, 13.0, 19.0, 25.0]
+waveform = "square"
+gate = true
+
+[[connections]]
+module = "Metallic"
+output = 0
+```
 
 ## Where to go next
 
@@ -609,9 +691,10 @@ smaller cutoff sweep with the same amplitude envelope.
 - **Your own instrument:** replace individual voices while retaining the
   four-input mixer and the shared output effects.
 
-If a patch is silent, check oscillator gates, envelope triggers, the VCA
-gain connection, sequencer targets and the final output buffer. If notes
-click, check whether pitch or gate changes happen while audio is nonzero.
+## Troubleshooting
+ - If a patch is silent, check oscillator gates, envelope triggers, the VCA
+gain connection, sequencer targets and the final output buffer.
+ - If notes click, check whether pitch or gate changes happen while audio is nonzero.
 Keep the oscillator running and allow enough time for its amplitude
 envelope to reach zero before the next pitch change. Hardware performance,
 level and synchronization should also be checked by listening on the
