@@ -1,0 +1,26 @@
+/* Edit this file, then run python3 docs/patching-tutorial/generate_diagrams.py.
+   The generator embeds this stylesheet so the SVGs also work as images. */
+
+svg { font-family: Arial, Helvetica, sans-serif; font-size: 12px; }
+.canvas { fill: #f1f5f9; }
+.grid-dot { fill: #b6c8dc; opacity: 0.6; }
+.heading { fill: #243444; font-size: 18px; font-weight: 700; }
+.lane-title { fill: #536578; font-size: 12px; font-weight: 700; }
+
+.module rect { fill: #eaf1fa; stroke: #8ba6c8; stroke-width: 1.4; }
+.module.controller rect { fill: #fff5e7; stroke: #c68e52; }
+.module.envelope rect { fill: #e9f8f5; stroke: #5aa99c; }
+.module.output rect { fill: #f0f3f6; stroke: #a2afbf; }
+.module-title { fill: #243444; font-size: 14px; font-weight: 700; }
+.module-detail, .buffer { fill: #536578; }
+.buffer { font-family: monospace; font-size: 11px; text-anchor: end; }
+
+.audio { color: #334155; }
+.modulation { color: #087f76; }
+.message { color: #955320; }
+.wire { fill: none; stroke: currentColor; stroke-width: 2.1; stroke-linecap: round; stroke-linejoin: round; }
+.wire.message { stroke-dasharray: 7 5; }
+.arrow { fill: currentColor; }
+.socket { fill: #fff; stroke: currentColor; stroke-width: 1.6; }
+.port-label, .legend-label { fill: currentColor; font-size: 11px; }
+.port-label { stroke: #f1f5f9; stroke-width: 3px; paint-order: stroke; }
