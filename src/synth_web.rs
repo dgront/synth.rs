@@ -10,13 +10,14 @@ use axum::routing::{get, post};
 use axum::{Router};
 use clap::{Parser, ValueEnum};
 use synth::modules::RtMessage;
+use synth::playback_state::PlaybackState;
 use synth::Synthesizer;
 use tokio::net::TcpListener;
 
 // --- Code related to the Quad instrument interface is in a separate module ---
 #[path = "web/quad.rs"]
 mod quad;
-use crate::quad::{quad_control, quad_index_html, quad_load_preset, quad_script, quad_stylesheet, QuadState};
+use crate::quad::{quad_activity, quad_control, quad_index_html, quad_load_preset, quad_script, quad_stylesheet, QuadState};
 
 /// List of supported instruments.
 ///
@@ -48,6 +49,7 @@ struct Args {
 
 struct AudioPlayback {
     sender: SyncSender<RtMessage>,
+    activity: Arc<PlaybackState>,
     stop: Arc<AtomicBool>,
     paused: Arc<AtomicBool>,
     thread: thread::JoinHandle<()>,
@@ -60,6 +62,10 @@ impl AudioPlayback {
 
     fn is_paused(&self) -> bool {
         self.paused.load(Ordering::Relaxed)
+    }
+
+    fn is_playing(&self) -> bool {
+        !self.is_paused() && !self.stop.load(Ordering::Relaxed) && !self.thread.is_finished()
     }
 
     fn stop(self) -> io::Result<()> {
@@ -82,15 +88,15 @@ fn start_audio(patch: String) -> io::Result<AudioPlayback> {
                 return;
             }
         };
-        if ready.send(Ok(synth.sender())).is_err() { return; }
+        if ready.send(Ok((synth.sender(), synth.activity()))).is_err() { return; }
         if let Err(error) = synth.run_with_pause(
             || !thread_stop.load(Ordering::Relaxed), || thread_paused.load(Ordering::Relaxed),
         ) {
             eprintln!("Synth audio stopped: {error}");
         }
     })?;
-    let sender = startup.recv().map_err(io::Error::other)??;
-    Ok(AudioPlayback { sender, stop, paused, thread })
+    let (sender, activity) = startup.recv().map_err(io::Error::other)??;
+    Ok(AudioPlayback { sender, activity, stop, paused, thread })
 }
 
 #[tokio::main(flavor = "current_thread")]
@@ -106,6 +112,7 @@ async fn main() -> io::Result<()> {
                 .route("/quad.js", get(quad_script))
                 .route("/control", post(quad_control))
                 .route("/preset", post(quad_load_preset))
+                .route("/api/activity", get(quad_activity))
                 .with_state(state)
         }
     };

@@ -4,6 +4,7 @@ use std::io;
 use std::io::{BufWriter, Write};
 use std::path::Path;
 use std::sync::mpsc::{sync_channel, Receiver, SyncSender};
+use std::sync::Arc;
 
 use toml::{Table, Value};
 
@@ -11,6 +12,7 @@ use crate::devices::{AudioResult, Device};
 use crate::io_utils::invalid_data;
 use crate::keyboard::{Keyboard, KeyboardConfig};
 use crate::modules::{modules_from_toml_table, Input, Module, ModuleConfig, RtMessage};
+use crate::playback_state::PlaybackState;
 use crate::settings::{BUFFER_FRAMES, CHANNELS};
 
 pub struct PipelineStep {
@@ -150,6 +152,7 @@ pub struct Synthesizer {
     pipeline: Vec<PipelineStep>,
     keyboard: Option<Keyboard>,
     frame: u64,
+    activity: Arc<PlaybackState>,
 }
 
 impl Synthesizer {
@@ -174,12 +177,18 @@ impl Synthesizer {
         let pipeline = read_connections(&patch)?;
         let keyboard = read_optional_section(&patch, "keyboard", KeyboardConfig::from_toml_table)?;
         let buffers = validate_patch(&configs, &pipeline, keyboard.as_ref())?;
-        let modules = configs.into_iter().map(|mc| ModuleConfig::build(mc, synth.tx.clone())).collect::<io::Result<Vec<_>>>()?;
-
+        let mut activity = PlaybackState::default();
         synth.buffers.try_reserve_exact(buffers.len())?;
-        for module in modules {
-            synth.add_module(module);
+        for config in configs {
+            let name = config.name().to_owned();
+            let channels = pipeline.iter().filter(|step| step.module_id == name).flat_map(|step| step.inputs.keys())
+                .filter_map(|input| match input {
+                    Input::MixerChannel(channel) => Some(*channel),
+                    _ => None,
+                });
+            synth.add_module(config.build_with_activity(synth.tx.clone(), &mut activity, channels)?);
         }
+        synth.activity = Arc::new(activity);
         for mut step in pipeline {
             for input in step.inputs.values_mut() {
                 *input = buffers[input];
@@ -197,7 +206,8 @@ impl Synthesizer {
     fn with_device(device: Option<Device>) -> Self {
         let (tx, rx) = sync_channel(1024);
         let modules: HashMap<String, Box<dyn Module>> = HashMap::new();
-        Self { tx, rx, modules, device, buffers: Vec::new(), pipeline: Vec::new(), keyboard: None, frame: 0 }
+        Self { tx, rx, modules, device, buffers: Vec::new(), pipeline: Vec::new(), keyboard: None, frame: 0,
+            activity: Arc::default() }
     }
 
     pub fn add_module(&mut self, module: Box<dyn Module>) {
@@ -224,6 +234,11 @@ impl Synthesizer {
 
     pub fn sender(&self) -> SyncSender<RtMessage> {
         self.tx.clone()
+    }
+
+    /// Returns the shared activity for sequencers and mixers loaded from the patch.
+    pub fn activity(&self) -> Arc<PlaybackState> {
+        Arc::clone(&self.activity)
     }
 
     /// Send a message to a module in the synthesizer.

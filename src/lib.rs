@@ -1,5 +1,6 @@
 //! Sound processing modules and shared audio types for the synthesizer.
 pub mod modules;
+pub mod playback_state;
 pub mod settings;
 pub mod sound;
 

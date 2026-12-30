@@ -39,14 +39,66 @@
     };
     var controls = {};
     var initialValues = {};
+    var currentSteps = [];
+    var meters = [];
+    // LED thresholds from bottom to top, in dB relative to full scale.
+    var meterThresholds = [-54, -48, -42, -36, -30, -24, -20, -16, -12, -9, -6, -3, 0];
 
     function byId(id) {
         return document.getElementById(id);
     }
 
     function setClass(element, name, on) {
-        var classes = (" " + element.className + " ").replace(" " + name + " ", " ");
-        element.className = (classes + (on ? name : "")).trim();
+        var classes = " " + element.className + " ";
+        var token = " " + name + " ";
+        if ((classes.indexOf(token) !== -1) === on) { return; }
+        element.className = (on ? classes + name : classes.replace(token, " ")).trim();
+    }
+
+    function paintActivity(activity) {
+        var sequencers = activity.sequencers || {};
+        var levels = (activity.mixers || {}).mixer || {};
+        for (var channel = 1; channel <= 4; channel += 1) {
+            var seq = "seq-" + channel;
+            var state = sequencers[seq];
+            var step = state && state.step !== null ? byId(seq + "-step-" + (state.step + 1)) : null;
+            var previous = currentSteps[channel];
+            if (previous && previous !== step) {
+                setClass(previous, "is-current", false);
+                setClass(previous, "is-triggered", false);
+            }
+            if (step) {
+                setClass(step, "is-current", true);
+                setClass(step, "is-triggered", state.gate === true);
+            }
+            currentSteps[channel] = step;
+
+            var level = levels[channel] || 0;
+            var db = 20 * Math.log(level) / Math.LN10;
+            var segments = meters[channel];
+            for (var index = 0; index < segments.length; index += 1) {
+                setClass(segments[index], "is-active", db >= meterThresholds[segments.length - 1 - index]);
+            }
+        }
+    }
+
+    function pollActivity() {
+        if (loadingPreset) { return; }
+        var request = new XMLHttpRequest();
+        request.open("GET", "/api/activity", true);
+        request.onreadystatechange = function () {
+            if (request.readyState !== 4) { return; }
+            request.onreadystatechange = null;
+            if (loadingPreset) { return; }
+            var activity;
+            if (request.status === 200) {
+                try { activity = JSON.parse(request.responseText); }
+                catch (error) { activity = null; }
+            }
+            paintActivity(activity || {});
+            setTimeout(pollActivity, 50);
+        };
+        request.send(null);
     }
 
     function send(id, value, replace) {
@@ -338,7 +390,10 @@
     var elements = panel.querySelectorAll("[data-control]");
     for (index = 0; index < elements.length; index += 1) { initControl(elements[index]); }
     for (index = 0; index < elements.length; index += 1) { paint(controls[elements[index].id]); }
-    for (index = 1; index <= 4; index += 1) { paintStepCount("seq-" + index); }
+    for (index = 1; index <= 4; index += 1) {
+        paintStepCount("seq-" + index);
+        meters[index] = byId("mixer-channel-" + index + "-meter").querySelectorAll(".meter-segment");
+    }
 
     byId("preset-form").addEventListener("submit", function () {
         loadingPreset = true;
@@ -401,4 +456,6 @@
             send(button.id, true);
         }, false);
     }
+
+    if (window.location.protocol !== "file:") { pollActivity(); }
 }());

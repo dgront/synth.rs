@@ -1,7 +1,7 @@
 //! This module implements the web interface for the Quad synthesizer.
 //!
 
-use std::{fs, io};
+use std::{collections::HashMap, fs, io};
 use std::ops::RangeInclusive;
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::SyncSender;
@@ -11,7 +11,7 @@ use axum::extract::State;
 use axum::http::{header, StatusCode};
 use axum::Json;
 use axum::response::{Html, Redirect};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use synth::modules::{modules_from_toml_table, EnvelopeMode, FilterMode, ModuleConfig, Parameter, RtMessage};
 use synth::Synthesizer;
 use toml::{Table, Value};
@@ -228,6 +228,39 @@ pub(super) async fn quad_control(
     let active = state.active.try_lock().map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
     let audio = active.audio.as_ref().ok_or(StatusCode::SERVICE_UNAVAILABLE)?;
     playback_control(audio, message)
+}
+
+#[derive(Default, Serialize)]
+struct ActivitySnapshot {
+    sequencers: HashMap<String, SequencerSnapshot>,
+    mixers: HashMap<String, HashMap<usize, f32>>,
+}
+
+#[derive(Serialize)]
+struct SequencerSnapshot {
+    step: Option<usize>,
+    gate: bool,
+}
+
+/// Serves the current sequencer steps and post-gain mixer peaks.
+pub(super) async fn quad_activity(
+    State(state): State<Arc<QuadState>>,
+) -> Result<impl axum::response::IntoResponse, StatusCode> {
+    let active = state.active.try_lock().map_err(|_| StatusCode::SERVICE_UNAVAILABLE)?;
+    let mut snapshot = ActivitySnapshot::default();
+    if let Some(audio) = &active.audio {
+        let playing = audio.is_playing();
+        for (name, activity) in &audio.activity.sequencers {
+            let state = if playing { activity.read() } else { None };
+            let (step, gate) = state.map_or((None, false), |(step, gate)| (Some(step), gate));
+            snapshot.sequencers.insert(name.clone(), SequencerSnapshot { step, gate });
+        }
+        for (name, activity) in &audio.activity.mixers {
+            let levels = activity.levels().map(|(channel, level)| (channel, if playing { level } else { 0.0 }));
+            snapshot.mixers.insert(name.clone(), levels.collect());
+        }
+    }
+    Ok(([(header::CACHE_CONTROL, "no-store")], Json(snapshot)))
 }
 
 pub(super) fn playback_control(audio: &AudioPlayback, message: ControlMessage) -> Result<StatusCode, StatusCode> {

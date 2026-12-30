@@ -232,6 +232,7 @@ fn play_and_pause_update_the_same_playback_session() {
     let (sender, receiver) = sync_channel(1);
     let audio = AudioPlayback {
         sender,
+        activity: Default::default(),
         stop: Default::default(),
         paused: Default::default(),
         thread: std::thread::spawn(|| {}),

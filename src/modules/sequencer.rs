@@ -1,8 +1,9 @@
 use std::collections::HashMap;
 use std::io;
-use std::sync::mpsc::SyncSender;
+use std::sync::{mpsc::SyncSender, Arc};
 
 use crate::modules::{Input, Module, Parameter, RtMessage};
+use crate::playback_state::SequencerActivity;
 use crate::settings::SAMPLING_RATE;
 
 /// Represents a single step in a music [`Sequencer`]
@@ -55,6 +56,7 @@ pub struct Sequencer {
     phase: f64,
     gate_open: bool,
     name: String,
+    activity: Arc<SequencerActivity>,
 }
 
 impl Module for Sequencer {
@@ -101,6 +103,7 @@ impl Module for Sequencer {
                 self.gate_open = false;
             }
             self.phase = 0.0;
+            self.activity.clear();
             return;
         };
 
@@ -131,6 +134,8 @@ impl Module for Sequencer {
             self.gate_open = gate;
         }
 
+        self.activity.set_step(self.current_step, self.gate_open);
+
         // Advance the clock by one audio block.
         self.phase += output.len() as f64 * self.bpm * self.steps_per_beat as f64 / (60.0 * SAMPLING_RATE);
     }
@@ -150,11 +155,14 @@ impl Sequencer {
             phase: 0.0,
             gate_open: false,
             name: name.into(),
+            activity: Arc::default(),
         }
     }
 
-    pub(crate) fn from_attrs(name: impl Into<String>, tx: SyncSender<RtMessage>,
-                             bpm: f64, beats_per_bar: usize, steps: Vec<Step>) -> Self {
+    pub(crate) fn from_attrs(
+        name: impl Into<String>, tx: SyncSender<RtMessage>, bpm: f64, beats_per_bar: usize, steps: Vec<Step>,
+        activity: Arc<SequencerActivity>,
+    ) -> Self {
         assert!(bpm > 0.0);
         Self {
             tx,
@@ -167,6 +175,7 @@ impl Sequencer {
             phase: 0.0,
             gate_open: false,
             name: name.into(),
+            activity,
         }
     }
 

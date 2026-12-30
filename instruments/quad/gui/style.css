@@ -165,4 +165,8 @@ h1, h2, h3 { margin: 0; }
 .fader-thumb-line { display: block; height: 1px; margin: 6px 5px 0; background: #555b5d; }
 .led-meter { position: absolute; top: 3px; left: 53px; width: 7px; }
 .meter-segment { display: block; width: 7px; height: 4px; margin-bottom: 2px; background: #202927; }
-.meter-segment.is-active { background: #83b999; }
+.meter-segment:nth-child(-n+3) { background: #332d20; }
+.meter-segment:first-child { background: #382023; }
+.meter-segment.is-active { background: #7ade92; }
+.meter-segment.is-active:nth-child(-n+3) { background: #f2bf57; }
+.meter-segment.is-active:first-child { background: #f56a61; }

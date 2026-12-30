@@ -1,5 +1,6 @@
 use std::{collections::HashMap, fs, io, path::Path};
 use std::sync::mpsc::SyncSender;
+use std::sync::Arc;
 use toml::{Table, Value};
 
 use super::module::channel_number;
@@ -11,6 +12,7 @@ use super::{
 };
 use crate::io_utils::{invalid_data, number, read_note, text};
 use crate::notes::Note;
+use crate::playback_state::{MixerActivity, PlaybackState, SequencerActivity};
 use crate::settings::SAMPLING_RATE;
 use crate::sound::SoundWave;
 use crate::{Sequencer, Step};
@@ -142,6 +144,12 @@ impl ModuleConfig {
 
     /// Constructs the DSP module with the configured initial settings.
     pub fn build(self, tx: SyncSender<RtMessage>) -> io::Result<Box<dyn Module>> {
+        self.build_with_activity(tx, &mut PlaybackState::default(), std::iter::empty())
+    }
+
+    pub(crate) fn build_with_activity(
+        self, tx: SyncSender<RtMessage>, playback: &mut PlaybackState, mixer_channels: impl Iterator<Item = usize>,
+    ) -> io::Result<Box<dyn Module>> {
         let module: Box<dyn Module> = match self {
             Self::UnisonOscillator { name, n_voices, frequency, detune_fraction, gate, waveform, bandlimited } => {
                 if n_voices == 0 {
@@ -191,7 +199,12 @@ impl ModuleConfig {
             Self::Freeverb { name, room_size, damping, mix } => {
                 Box::new(Freeverb::from_attrs(name, room_size, damping, mix))
             }
-            Self::Mixer { name, gains } => Box::new(Mixer::from_attrs(name, gains)),
+            Self::Mixer { name, gains } => {
+                let channels = mixer_channels.chain(gains.keys().copied().filter(|&channel| channel > 0));
+                let activity = Arc::new(MixerActivity::new(channels));
+                playback.mixers.insert(name.clone(), Arc::clone(&activity));
+                Box::new(Mixer::from_attrs(name, gains, activity))
+            }
             Self::LowPassFilter { name, cutoff, depth } => {
                 Box::new(LowPassFilter::from_attrs(name, cutoff, depth))
             }
@@ -199,8 +212,9 @@ impl ModuleConfig {
                 Box::new(BiquadFilter::from_attrs(name, cutoff, resonance, depth, mode))
             }
             Self::Sequencer { bpm, steps_per_beat, steps, frequency_targets, gate_targets, name } => {
-                let mut sequencer =
-                    Box::new(Sequencer::from_attrs(name, tx, bpm, steps_per_beat, steps));
+                let activity = Arc::new(SequencerActivity::default());
+                playback.sequencers.insert(name.clone(), Arc::clone(&activity));
+                let mut sequencer = Box::new(Sequencer::from_attrs(name, tx, bpm, steps_per_beat, steps, activity));
                 frequency_targets.iter().for_each(|target| sequencer.connect_frequency(target));
                 gate_targets.iter().for_each(|target| sequencer.connect_gate(target));
                 sequencer
