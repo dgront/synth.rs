@@ -1,0 +1,388 @@
+# Pachelbel Canon -- Quad demo
+# A loose electronic arrangement of Johann Pachelbel's Canon in D, P.37.
+# Source for the eight-note ground bass and opening violin theme:
+# Max Seiffert edition, Leipzig: Kistner & Siegel, [1929], IMSLP #44549 (public domain).
+# https://imslp.org/wiki/Canon_in_D_(Pachelbel,_Johann)
+# Bass and opening theme adapted in register and timing; inner voice and double-time
+# arpeggio are new. D | A | Bm | F#m | G | D | G | A.
+# Eight chords at 40 BPM (1.5 s each); arpeggio at 80 BPM (0.75 s each).
+# 12-second harmonic loop; eight steps on each of four independent Quad sequencers.
+# Fixed Quad layout; oscillator gates remain open, sequencers trigger envelopes.
+
+[[modules]]
+kind = "sequencer"
+name = "seq-1"
+octave = 2
+bpm = 40.0
+steps_per_beat = 1
+frequency_targets = ["voice-1-osc"]
+gate_targets = ["voice-1-envelope"]
+steps = [
+    { note = "D3", gate = 0.80 },
+    { note = "A2", gate = 0.76 },
+    { note = "B2", gate = 0.80 },
+    { note = "F#2", gate = 0.76 },
+    { note = "G2", gate = 0.80 },
+    { note = "D2", gate = 0.76 },
+    { note = "G2", gate = 0.80 },
+    { note = "A2", gate = 0.76 },
+]
+
+[[modules]]
+kind = "sequencer"
+name = "seq-2"
+octave = 3
+bpm = 40.0
+steps_per_beat = 1
+frequency_targets = ["voice-2-osc"]
+gate_targets = ["voice-2-envelope"]
+steps = [
+    { note = "A3", gate = 0.76 },
+    { note = "C#4", gate = 0.75 },
+    { note = "F#3", gate = 0.76 },
+    { note = "A3", gate = 0.75 },
+    { note = "D4", gate = 0.76 },
+    { note = "F#3", gate = 0.75 },
+    { note = "D4", gate = 0.76 },
+    { note = "E4", gate = 0.75 },
+]
+
+[[modules]]
+kind = "sequencer"
+name = "seq-3"
+octave = 4
+bpm = 40.0
+steps_per_beat = 1
+frequency_targets = ["voice-3-osc"]
+gate_targets = ["voice-3-envelope"]
+steps = [
+    { note = "F#5", gate = 0.78 },
+    { note = "E5", gate = 0.74 },
+    { note = "D5", gate = 0.78 },
+    { note = "C#5", gate = 0.74 },
+    { note = "B4", gate = 0.78 },
+    { note = "A4", gate = 0.74 },
+    { note = "B4", gate = 0.78 },
+    { note = "C#5", gate = 0.74 },
+]
+
+[[modules]]
+kind = "sequencer"
+name = "seq-4"
+octave = 5
+bpm = 80.0
+steps_per_beat = 1
+frequency_targets = ["voice-4-osc"]
+gate_targets = ["voice-4-envelope"]
+steps = [
+    { note = "D6", gate = 0.54 },
+    { note = "F#5", gate = 0.45 },
+    { note = "A5", gate = 0.52 },
+    { note = "E6", gate = 0.45 },
+    { note = "B5", gate = 0.56 },
+    { note = "D6", gate = 0.45 },
+    { note = "C#6", gate = 0.54 },
+    { note = "A5", gate = 0.45 },
+]
+
+# Voice 1 -- Warm ground bass
+[[modules]]
+kind = "lfo"
+name = "voice-1-lfo"
+frequency = 0.18
+depth = 0.0012
+waveform = "sine"
+gate = true
+
+[[modules]]
+kind = "unison_oscillator"
+name = "voice-1-osc"
+note = "D3"
+waveform = "triangle"
+n_voices = 3
+detune_fraction = 0.01
+gate = true
+
+[[modules]]
+kind = "envelope"
+name = "voice-1-envelope"
+mode = "ar"
+attack_time = 0.045
+release_time = 0.23
+
+[[modules]]
+kind = "biquad_filter"
+name = "voice-1-filter"
+cutoff = 420.0
+resonance = 0.85
+depth = 0.55
+
+[[modules]]
+kind = "vca"
+name = "voice-1-vca"
+gain = 1.0
+
+# Voice 2 -- Mellow electric reed
+[[modules]]
+kind = "lfo"
+name = "voice-2-lfo"
+frequency = 0.13
+depth = 0.002
+waveform = "sine"
+gate = true
+
+[[modules]]
+kind = "unison_oscillator"
+name = "voice-2-osc"
+note = "A3"
+waveform = "square"
+n_voices = 2
+detune_fraction = 0.045
+gate = true
+
+[[modules]]
+kind = "envelope"
+name = "voice-2-envelope"
+mode = "ar"
+attack_time = 0.3
+release_time = 0.3
+
+[[modules]]
+kind = "biquad_filter"
+name = "voice-2-filter"
+cutoff = 480.0
+resonance = 1.5
+depth = 0.8
+
+[[modules]]
+kind = "vca"
+name = "voice-2-vca"
+gain = 1.0
+
+# Voice 3 -- Porcelain melody -- opening violin theme
+[[modules]]
+kind = "lfo"
+name = "voice-3-lfo"
+frequency = 0.31
+depth = 0.001
+waveform = "sine"
+gate = true
+
+[[modules]]
+kind = "unison_oscillator"
+name = "voice-3-osc"
+note = "F#5"
+waveform = "sine"
+n_voices = 3
+detune_fraction = 0.04
+gate = true
+
+[[modules]]
+kind = "envelope"
+name = "voice-3-envelope"
+mode = "ad"
+attack_time = 0.015
+decay_time = 1.3
+
+[[modules]]
+kind = "biquad_filter"
+name = "voice-3-filter"
+cutoff = 1450.0
+resonance = 1.5
+depth = 0.65
+
+[[modules]]
+kind = "vca"
+name = "voice-3-vca"
+gain = 1.0
+
+# Voice 4 -- Filtered metallic clockwork -- original double-time counterpoint
+[[modules]]
+kind = "lfo"
+name = "voice-4-lfo"
+frequency = 0.29
+depth = 0.001
+waveform = "sine"
+gate = true
+
+[[modules]]
+kind = "unison_oscillator"
+name = "voice-4-osc"
+note = "D6"
+waveform = "sawtooth"
+n_voices = 4
+detune_fraction = 0.025
+gate = true
+
+[[modules]]
+kind = "envelope"
+name = "voice-4-envelope"
+mode = "ad"
+attack_time = 0.014
+decay_time = 0.41
+
+[[modules]]
+kind = "biquad_filter"
+name = "voice-4-filter"
+cutoff = 1400.0
+resonance = 1.6
+depth = 1.25
+
+[[modules]]
+kind = "vca"
+name = "voice-4-vca"
+gain = 1.0
+
+[[modules]]
+kind = "mixer"
+name = "mixer"
+gains = { audio_in_1 = 0.4, audio_in_2 = 0.3, audio_in_3 = 0.30, audio_in_4 = 0.09 }
+
+[[modules]]
+kind = "chorus"
+name = "chorus"
+frequency = 0.21
+depth = 0.34
+mix = 0.18
+
+[[modules]]
+kind = "freeverb"
+name = "reverb"
+room_size = 0.88
+damping = 0.52
+mix = 0.34
+
+[[modules]]
+kind = "vca"
+name = "master"
+gain = 1.0
+
+# Connections: standard Quad graph.
+[[connections]]
+module = "seq-1"
+output = 0
+
+[[connections]]
+module = "seq-2"
+output = 1
+
+[[connections]]
+module = "seq-3"
+output = 2
+
+[[connections]]
+module = "seq-4"
+output = 3
+
+[[connections]]
+module = "voice-1-lfo"
+output = 4
+
+[[connections]]
+module = "voice-1-osc"
+output = 5
+inputs = { frequency = 4 }
+
+[[connections]]
+module = "voice-1-envelope"
+output = 6
+
+[[connections]]
+module = "voice-1-filter"
+output = 7
+inputs = { audio_in = 5, frequency = 6 }
+
+[[connections]]
+module = "voice-1-vca"
+output = 8
+inputs = { audio_in = 7, gain = 6 }
+
+[[connections]]
+module = "voice-2-lfo"
+output = 9
+
+[[connections]]
+module = "voice-2-osc"
+output = 10
+inputs = { frequency = 9 }
+
+[[connections]]
+module = "voice-2-envelope"
+output = 11
+
+[[connections]]
+module = "voice-2-filter"
+output = 12
+inputs = { audio_in = 10, frequency = 11 }
+
+[[connections]]
+module = "voice-2-vca"
+output = 13
+inputs = { audio_in = 12, gain = 11 }
+
+[[connections]]
+module = "voice-3-lfo"
+output = 14
+
+[[connections]]
+module = "voice-3-osc"
+output = 15
+inputs = { frequency = 14 }
+
+[[connections]]
+module = "voice-3-envelope"
+output = 16
+
+[[connections]]
+module = "voice-3-filter"
+output = 17
+inputs = { audio_in = 15, frequency = 16 }
+
+[[connections]]
+module = "voice-3-vca"
+output = 18
+inputs = { audio_in = 17, gain = 16 }
+
+[[connections]]
+module = "voice-4-lfo"
+output = 19
+
+[[connections]]
+module = "voice-4-osc"
+output = 20
+inputs = { frequency = 19 }
+
+[[connections]]
+module = "voice-4-envelope"
+output = 21
+
+[[connections]]
+module = "voice-4-filter"
+output = 22
+inputs = { audio_in = 20, frequency = 21 }
+
+[[connections]]
+module = "voice-4-vca"
+output = 23
+inputs = { audio_in = 22, gain = 21 }
+
+[[connections]]
+module = "mixer"
+output = 24
+inputs = { audio_in_1 = 8, audio_in_2 = 13, audio_in_3 = 18, audio_in_4 = 23 }
+
+[[connections]]
+module = "chorus"
+output = 25
+inputs = { audio_in = 24 }
+
+[[connections]]
+module = "reverb"
+output = 26
+inputs = { audio_in = 25 }
+
+[[connections]]
+module = "master"
+output = 27
+inputs = { audio_in = 26 }
+
